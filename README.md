@@ -7,10 +7,14 @@ ask OpenAI vision models whether the visible work matches the stated task, and
 speak feedback. A loopback-only Flask dashboard controls the session and shows
 the current policy, timers, scheduler health, and accepted verdict history.
 
-![Dashboard showing OFF mode, retained task access, and a zero social allowance](docs/assets/dashboard-policy.png)
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/live-session-phone.png">
+  <img src="docs/assets/walkthrough/live-session.png" alt="Live session is ON for the CSV importer. Monitoring is active and both completed checks are productive.">
+</picture>
 
-Screenshot from an isolated browser verification fixture with injected
-collaborators and synthetic session data; it is not evidence of live enforcement.
+Ten minutes into the example session, two checks have been credited toward a
+productive streak. The screenshots use the real dashboard with a staged task,
+scripted verdicts, and an isolated clock. [Jump to installation](#install-and-set-up).
 
 > [!CAUTION]
 > This project handles highly sensitive screen, webcam, task, and model-output
@@ -18,6 +22,119 @@ collaborators and synthetic session data; it is not evidence of live enforcement
 > mode. Read [Data, privacy, and cost](#data-privacy-and-cost) and begin with
 > `--dry-hosts`. This is an enforcement aid, not a security boundary, and AI
 > verdicts are not ground truth.
+
+## A session from start to finish
+
+### Start with the bug report
+
+A CSV importer turns `"Rivera, Ana",42` into three fields. Enter **Fix quoted
+commas in the CSV importer**, pick the team's saved **Importer maintainers**
+preset for Telegram, and check **Discord** to read the bug report. Choose
+**Start session**. Both groups are available while you work.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/start-session-phone.png">
+  <img src="docs/assets/walkthrough/start-session.png" alt="The start form contains the CSV task and Telegram preset. Discord is checked above the Start session button.">
+</picture>
+
+### See what counted as progress
+
+Open **What the monitor saw** on the newest history card. The first check
+shows a failing case. By the second, the same input produces the expected
+name and ID. The work panel runs both parsers on that input. The verdict beside
+it illustrates the feedback Deep Work can speak on an ordinary productive
+check. [Python CSV reader](https://docs.python.org/3/library/csv.html#csv.reader)
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/csv-progress-phone.png">
+  <img src="docs/assets/walkthrough/csv-progress.png" alt="Splitting on commas breaks Rivera, Ana into pieces. The CSV reader keeps the name whole, the check passes, and the productive card explains the change.">
+</picture>
+
+### Notice a detour
+
+Discord is still allowed when the conversation turns to weekend bowling.
+Permission keeps the bug-report channel accessible. The content of the active
+conversation determines whether it serves the task. An off-track verdict can
+trigger a separate spoken nudge.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/off-track-phone.png">
+  <img src="docs/assets/walkthrough/off-track.png" alt="Two fictional Discord messages arrange Saturday bowling. The Off track card identifies the unrelated conversation.">
+</picture>
+
+### Correct a mistaken verdict
+
+Next, you leave the editor to read the CSV rule about commas inside quoted
+fields. The monitor sees the specification but marks the check off track.
+Choose **Actually productive** on the latest card. Its effective label and the
+session totals update. The original explanation stays visible, and **Restore
+model verdict** reverses the correction. [CSV specification, section 2](https://www.rfc-editor.org/rfc/rfc4180#section-2) · [Verdict corrections](docs/verdict-corrections.md)
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/correct-verdict-phone.png">
+  <img src="docs/assets/walkthrough/correct-verdict.png" alt="The same reading check before and after correction. The second card says Productive, Corrected by you, and Original model verdict: Off track, with the original explanation and a restore button.">
+</picture>
+
+### Open YouTube for one question
+
+To look up a worked example, enter the goal, select **YouTube**, and request
+ten minutes of temporary access. Monitoring continues and the grant uses no
+social-break minutes.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/request-access-phone.png">
+  <img src="docs/assets/walkthrough/request-access.png" alt="The temporary access form requests a worked CSV example, a ten-minute duration, and YouTube.">
+</picture>
+
+One minute later the **Active** card shows nine minutes remaining. Choose
+**Goal complete — stop access** as soon as you have the answer.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/active-goal-phone.png">
+  <img src="docs/assets/walkthrough/active-goal.png" alt="Active goal card showing the tutorial, YouTube, nine minutes remaining, and the button that ends access early.">
+</picture>
+
+### Take a social break and resume
+
+While the grant is still open, choose **Social media allowance**, allow
+**Reddit**, and start a five-minute break. The app reserves those minutes,
+pauses monitoring, and suspends the YouTube grant while its timer runs.
+**Stop break and resume work** after two minutes and three are refunded. The
+still-active tutorial grant resumes and can then be closed.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/take-break-phone.png">
+  <img src="docs/assets/walkthrough/take-break.png" alt="Five-minute Reddit break request beside the active break. Monitoring is paused, 115 of 120 allowance minutes remain, and the tutorial grant is suspended above the resume button.">
+</picture>
+
+### Hand a check to a coding agent
+
+Enable the **Agentic mode** watcher and choose **Apply setting**. While the
+watcher reports the coding agent working, productivity monitoring pauses and
+the website blocklist opens. When it reports idle, monitoring and the usual
+website policy return. The same app processes remain targets in both views.
+The counts describe the configured policy.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/agent-watcher-phone.png">
+  <img src="docs/assets/walkthrough/agent-watcher.png" alt="Busy and idle watcher views show the web policy opening and returning, monitoring pausing and resuming, and the same app target count.">
+</picture>
+
+### End the session
+
+Enter the exact phrase `I will not stop cool deepwork session` and choose
+**Disable everything**. Monitoring stops. You can still read this session's
+history until you start another session or exit the app. Use **Ctrl+C** in the
+terminal to exit normally.
+
+<picture>
+  <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/finish-session-phone.png">
+  <img src="docs/assets/walkthrough/finish-session.png" alt="The filled confirmation field and Disable everything button beside the OFF dashboard, which retains four checks and the user's correction.">
+</picture>
+
+The dark dashboard views are cropped to the relevant controls. The parser
+example and fictional Discord exchange are staged work screens displayed
+beside them. [Reproduce the walkthrough images](docs/verification.md#regenerate-the-readme-walkthrough)
 
 ## Methodology and runtime flow
 
@@ -180,26 +297,11 @@ Choose a command with its side effects in mind:
 served by Werkzeug only on `127.0.0.1`; it has no authentication or CSRF
 protection and must not be exposed as a production or network service.
 
-### A session from start to finish
-
-1. Start with `uv run python main.py --dry-hosts --open-browser`. This is a
-   hosts-write rehearsal, not a general no-side-effects mode.
-2. Enter a specific topic, select only required access groups, optionally select
-   a saved project preset, and choose **Start session**.
-3. Watch the status cards. Scheduler intervals are fixed delays after a tick
-   finishes, and starting a session does not restart their countdowns.
-4. Use temporary goal access for one concrete blocked subgoal. One grant may be
-   active at a time; it can last 1–240 wall-clock minutes or until session end.
-   It does not pause monitoring or spend social-break allowance.
-5. Start an away or social-media break when needed. A break pauses productivity
-   monitoring. Task access stays active; active goal access is suspended while
-   its timer continues.
-6. If the newest verdict is wrong, correct it on its history card. Only the
-   latest current-session verdict is editable; the model label remains in the
-   audit record and only a genuine label change adds a correction event/message.
-7. To turn enforcement off, enter the exact case-sensitive phrase
-   `I will not stop cool deepwork session`. For process exit, use Ctrl+C and
-   allow normal cleanup to finish.
+Use the [illustrated session](#a-session-from-start-to-finish) for the controls.
+Starting a session leaves the scheduler's existing countdowns in place. One
+temporary goal grant can run at a time, for 1–240 minutes or until session end.
+Task access stays active during both away and social breaks. A genuine change
+to the latest verdict adds a correction event and queues an acknowledgement.
 
 The canonical access catalog contains 14 groups:
 
@@ -323,6 +425,12 @@ See [Privacy, data, retention, and cost](docs/privacy-and-data.md) before using
 real personal or employer data.
 
 ## Shutdown and recovery
+
+![Separate OFF-mode example showing retained Discord task access and a zero social allowance](docs/assets/dashboard-policy.png)
+
+In this separate verification fixture the allowance is configured to zero.
+Discord remains listed as last-session task access, while the enforcement
+cards both read **Off**. [Open the original screenshot at full size](docs/assets/dashboard-policy.png).
 
 Normal Disable from an active mode and registered shutdown after an active run
 attempt serialized hosts cleanup. Cleanup is still best-effort: a hard kill,
