@@ -84,6 +84,7 @@ In **Start a focused session**:
 1. Enter a concrete topic describing the work you intend to do.
 2. Optionally select a saved project preset.
 3. Check any website or app groups genuinely required for this task.
+   To select them all at once, choose **Check all**, then uncheck any you don’t need.
 4. Optionally enable **Agentic engineering** if an AI coding agent will work
    while you wait.
 5. Select **Start session**.

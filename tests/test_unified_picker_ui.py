@@ -83,6 +83,21 @@ def test_all_access_forms_render_the_same_accessible_fourteen_choice_picker():
     assert 'name="allowed_apps"' not in html
 
 
+def test_only_the_task_picker_offers_check_all_above_its_options():
+    """The bulk action belongs to the task fieldset and cannot submit Start."""
+
+    html = _render_dashboard()
+    button = re.compile(r'<button\b([^>]*)>\s*Check all\s*</button>')
+    assert len(button.findall(html)) == 1
+    task_form = _form_body(html, "/start")
+    fieldset = task_form.split("<fieldset", 1)[1].split("</fieldset>", 1)[0]
+    control = button.search(fieldset)
+    assert control is not None
+    assert 'id="task-check-all"' in control.group(1)
+    assert 'type="button"' in control.group(1)
+    assert control.end() < fieldset.index('name="allowed_groups"')
+
+
 def test_template_uses_one_macro_and_status_assets_use_unified_access_copy():
     """The shared renderer and live dashboard speak in access-group terms."""
 

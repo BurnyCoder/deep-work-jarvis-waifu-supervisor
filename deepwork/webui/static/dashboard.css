@@ -807,6 +807,10 @@ progress::-moz-progress-bar {
   font-size: 0.78rem;
 }
 
+.access-choice-field > button {
+  justify-self: start;
+}
+
 .access-choice-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
