@@ -1,14 +1,19 @@
 <!-- Deep Work control panel: an actions-first, dependency-free dashboard.
      Flask/Jinja renders the form shell; dashboard.js safely fills live data.
      Template docs: https://flask.palletsprojects.com/en/stable/quickstart/#rendering-templates -->
-{# One macro keeps task, goal, and break access controls structurally identical.
+{# One macro renders the group checkboxes for task, goal, and break access.
    W3C recommends fieldset/legend for related checkbox groups:
    https://www.w3.org/WAI/tutorials/forms/grouping/ #}
-{% macro access_picker(prefix, legend, help_text, options) -%}
+{% macro access_picker(prefix, legend, help_text, options, show_check_all=false) -%}
   <fieldset class="access-choice-field field-wide"
             aria-describedby="{{ prefix }}-access-help">
     <legend>{{ legend }}</legend>
     <p id="{{ prefix }}-access-help">{{ help_text }}</p>
+    {% if show_check_all %}
+      {# Start session submits the choices. This button only edits them.
+         https://html.spec.whatwg.org/multipage/form-elements.html#attr-button-type #}
+      <button id="{{ prefix }}-check-all" type="button" class="secondary-button" hidden>Check all</button>
+    {% endif %}
     <div class="access-choice-grid">
       {% for option in options %}
         <label class="access-choice"
@@ -105,7 +110,7 @@
                 "task",
                 "Websites and apps needed for this task",
                 "Checked access groups stay available for this focused session without using break minutes. Task permissions do not themselves pause monitoring; breaks and agent-busy mode can.",
-                access_options
+                access_options, show_check_all=true
               ) }}
 
               <label class="checkbox-field">

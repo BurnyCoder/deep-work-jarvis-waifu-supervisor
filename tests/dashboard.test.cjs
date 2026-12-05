@@ -150,6 +150,29 @@ test("normal task access describes enabled monitoring", async () => {
   assert.match(ui.get("project-detail").textContent, /monitoring is enabled/);
 });
 
+test("Check all fills a partial task selection and allows later edits", async () => {
+  const ui = dashboard();
+  const button = ui.get("task-check-all");
+  const reddit = ui.get("task-access-reddit");
+  const steam = ui.get("task-access-steam");
+  const fieldset = new Element();
+  // Model the task fieldset separately from the other forms on the page.
+  button.closest = (selector) => selector === "fieldset" ? fieldset : null;
+  fieldset.querySelectorAll = () => [reddit, steam];
+
+  assert.equal(button.hidden, false);
+  reddit.checked = true;
+  for (let click = 0; click < 2; click++) {
+    button.listeners.click();
+    assert.equal(reddit.checked, true);
+    assert.equal(steam.checked, true);
+  }
+  steam.checked = false;
+  await ui.respond(status());
+  assert.equal(steam.checked, false);
+  assert.equal(reddit.checked, true);
+});
+
 test("watcher checkbox follows server changes without replacing an unsaved edit", async () => {
   const ui = dashboard();
   const checkbox = ui.get("agentic-enabled");

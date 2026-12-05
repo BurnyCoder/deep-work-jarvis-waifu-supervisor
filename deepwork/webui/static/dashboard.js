@@ -873,6 +873,19 @@
     setConnection("reconnecting", "Offline");
   });
 
+  const taskCheckAll = byId("task-check-all");
+  if (taskCheckAll) {
+    taskCheckAll.addEventListener("click", () => {
+      // Edit the live task choices so the user can still uncheck any before Start.
+      // https://html.spec.whatwg.org/multipage/input.html#dom-input-checked
+      const checkboxes = taskCheckAll.closest("fieldset")
+        .querySelectorAll('input[type="checkbox"][name="allowed_groups"]');
+      for (const checkbox of checkboxes) {
+        checkbox.checked = true;
+      }
+    });
+    taskCheckAll.hidden = false; // Offer the action once its handler is ready.
+  }
   const goalAccessDurationMode = byId("goal-access-duration-mode");
   if (goalAccessDurationMode) {
     goalAccessDurationMode.addEventListener("change", syncGoalAccessDuration);
