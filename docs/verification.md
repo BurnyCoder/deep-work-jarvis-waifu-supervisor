@@ -65,10 +65,33 @@ git check-ignore -v .env logs/ results/
 ```
 
 Review the rendered README on GitHub, including its Mermaid graph, tables,
-admonition, and screenshot. Follow every changed relative link and
+admonition, and walkthrough images. Follow every changed relative link and
 heading anchor. Compare each setup/default/runtime statement with executable
 code, focused tests, `.env.example`, `pyproject.toml`, and `uv.lock`; compare
 external service or library claims with current primary documentation.
+
+### Regenerate the README walkthrough
+
+With Microsoft Edge installed on Windows, run this command from the repository root:
+
+```powershell
+uv run --locked --with playwright==1.65.3 python -m scripts.walkthrough
+```
+
+The command runs the dashboard on a temporary loopback port, submits its forms
+in a fresh Edge profile, and checks session state through `/status`. It uses
+a fixed example clock, temporary storage, a dry hosts backend, scripted monitor
+and watcher observations, and no scheduler or speech worker. The CSV comparison
+runs both parsers locally. All work content is fictional. Only the finished
+desktop and phone PNGs are copied to `docs/assets/walkthrough/`.
+[Playwright screenshots](https://playwright.dev/python/docs/screenshots) ·
+[Microsoft Edge browser channel](https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge)
+
+Open the rendered [README walkthrough](../README.md#a-session-from-start-to-finish)
+at a desktop and a phone width. Check that the selected controls, input fields,
+evidence text, and original and corrected labels can all be read. The phone
+versions stack each comparison vertically. The historical OFF screenshot under
+**Shutdown and recovery** comes from an earlier verification fixture.
 
 ## Focused automated matrix
 

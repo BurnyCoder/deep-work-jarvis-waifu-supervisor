@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Documentation layout only. Each dark dashboard strip is an actual browser crop. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #172a33; background: #e8eee9; font: 16px/1.45 "Segoe UI", sans-serif; }
+  main { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 18px; padding: 18px; }
+  section { min-width: 0; }
+  h2 { margin: 0 0 9px; font-size: 15px; line-height: 1.3; font-weight: 650; }
+  .crops { display: grid; align-content: start; gap: 10px; padding: 12px; background: #141821; border-radius: 12px; }
+  img { display: block; max-width: 100%; height: auto; }
+  .workspace { border: 1px solid #becbc4; border-radius: 12px; background: #fffcf5; overflow: hidden; }
+  .work-title { padding: 10px 14px; margin: 0; border-bottom: 1px solid #d6ddd4; font-weight: 650; }
+  .code, code, .file { font-family: Consolas, monospace; }
+  .record, .run, .message { padding: 10px 14px; }
+  .row-label { display: block; margin-bottom: 2px; color: #526057; font-size: 13px; }
+  .run, .message + .message { border-top: 1px solid #e0e4da; }
+  .run header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .code { overflow-wrap: anywhere; }
+  .fields { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 0; }
+  .fields code { padding: 1px 5px; background: #ebeee5; border-radius: 4px; white-space: pre; }
+  .fail, .pass { font-size: 13px; font-weight: 700; }
+  .fail { color: #a12e38; } .pass { color: #16704f; }
+  .channel { color: #454878; background: #efeffb; }
+  .message { display: grid; grid-template-columns: 31px 1fr; gap: 9px; }
+  .avatar { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #ddd9f4; color: #494471; font-weight: 650; }
+  .message:nth-of-type(even) .avatar { background: #e9dbc9; color: #725834; }
+  .message p { margin: 2px 0 0; }
+  @media (max-width: 600px) { main { grid-auto-flow: row; padding: 12px; gap: 14px; } }
+</style>
+</head>
+<body>
+<main>
+{% for panel in panels %}
+  <section>
+    <h2>{{ panel.title }}</h2>
+    {% if panel.kind == "dashboard" %}
+    <div class="crops">
+      {% for crop in panel.crops %}<img src="{{ crop.src }}" width="{{ crop.width }}" alt="">{% endfor %}
+    </div>
+    {% elif panel.kind == "csv" %}
+    <div class="workspace">
+      <p class="work-title file">test_quoted_name</p>
+      <div class="record"><span class="row-label">Input record</span><code>{{ csv.row }}</code>
+        <span class="row-label">Expected fields</span>
+        <div class="fields">{% for field in csv.expected %}<code>{{ field }}</code>{% endfor %}</div>
+      </div>
+      {% for run in csv.runs %}
+      <div class="run">
+        <header><span class="row-label">{{ "After the fix" if run.passed else "Before the fix" }}</span>
+          <span class="{{ 'pass' if run.passed else 'fail' }}">{{ "PASS" if run.passed else "FAIL" }}</span></header>
+        <div class="code">{{ run.code }}</div>
+        <div class="fields">{% for field in run.fields %}<code>{{ field }}</code>{% endfor %}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif panel.kind == "chat" %}
+    <div class="workspace">
+      <p class="work-title channel">Discord &nbsp; / &nbsp; #weekend-plans</p>
+      <div class="message"><span class="avatar">M</span><div><strong>Mira</strong><p>Anyone up for bowling on Saturday?</p></div></div>
+      <div class="message"><span class="avatar">J</span><div><strong>Jo</strong><p>I'm in. I'll book a lane.</p></div></div>
+    </div>
+    {% endif %}
+  </section>
+{% endfor %}
+</main>
+</body>
+</html>
