@@ -223,6 +223,53 @@ test("enforcer reports termination requests and fixed delays without asserting e
   assert.doesNotMatch(text, /Stopped:|No target apps found/);
 });
 
+test("enforcer surfaces enforcement_failed and caught tick errors instead of masking them", async () => {
+  const ui = dashboard();
+  const runtime = {
+    running: true,
+    loops: {
+      enforcer: {
+        enabled: true,
+        interval_s: 3,
+        phase: "waiting",
+        last_error: null,
+        last_result: {
+          status: "enforcement_failed",
+          error: "PermissionError: hosts denied",
+          killed_processes: [],
+        },
+      },
+      monitor: {
+        enabled: true,
+        interval_s: 300,
+        phase: "waiting",
+        last_error: null,
+        last_result: {
+          status: "capture_failed",
+          error: "RuntimeError: display unavailable",
+        },
+      },
+    },
+  };
+  await ui.respond(status({ runtime }));
+  const text = textTree(ui.get("runtime-loops"));
+  assert.match(text, /Last result: Enforcement Failed/);
+  assert.doesNotMatch(text, /No process termination requests succeeded/);
+  assert.match(text, /Error: PermissionError: hosts denied/);
+  assert.match(text, /Last result: Capture Failed/);
+  assert.match(text, /Error: RuntimeError: display unavailable/);
+});
+
+test("agentic-idle detail reflects both task and active goal website policy", async () => {
+  const ui = dashboard();
+  await ui.respond(status({ mode: "on", agentic_mode: true, agent_busy: false }));
+  assert.equal(ui.get("agent-state").textContent, "Watching for agent activity");
+  assert.match(
+    ui.get("agent-detail").textContent,
+    /task and active goal website policy applies/,
+  );
+});
+
 test("polling waits for completion, avoids overlap, and skips hidden tabs", async () => {
   const ui = dashboard();
   assert.equal(ui.requests.length, 1);

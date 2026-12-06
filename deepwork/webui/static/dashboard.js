@@ -342,7 +342,7 @@
     } else {
       // False also describes a newly enabled watcher before its first result.
       setText("agent-state", "Watching for agent activity");
-      setText("agent-detail", "Productivity monitoring is enabled; task website policy applies.");
+      setText("agent-detail", "Productivity monitoring is enabled; task and active goal website policy applies.");
     }
 
     const workAccess = status.work_access || {};
@@ -391,7 +391,7 @@
     const isTimed = mode.value === "timed";
     // Disabled controls are omitted from form submission, matching the server's
     // `None` representation for access that lasts until the session ends:
-    // https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/disabled
+    // https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/disabled
     minutes.disabled = !isTimed;
     minutes.required = isTimed;
     field.dataset.durationDisabled = String(!isTimed);
@@ -654,6 +654,13 @@
     }
     if (name === "enforcer") {
       const killed = result.killed_processes || [];
+      if (result.status === "enforcement_failed") {
+        // Caught hosts-reconciliation failures return in last_result, not
+        // loop.last_error, so surface the status explicitly even if apps were killed.
+        return killed.length
+          ? `Last result: Enforcement Failed (termination requested: ${killed.join(", ")})`
+          : "Last result: Enforcement Failed";
+      }
       if (killed.length) {
         // kill_targets records successful kill() calls, not observed exits.
         return `Termination requested: ${killed.join(", ")}`;
@@ -706,10 +713,13 @@
     next.id = `loop-next-${name}`;
     row.append(next);
 
-    if (loop.last_error) {
+    // Surface both uncaught loop exceptions (`last_error`) and caught tick
+    // errors returned in `last_result.error` (e.g. capture_failed, enforcement_failed).
+    const errorMessage = loop.last_error || loop.last_result?.error;
+    if (errorMessage) {
       const error = document.createElement("p");
       error.className = "runtime-error";
-      error.textContent = `Error: ${loop.last_error}`;
+      error.textContent = `Error: ${errorMessage}`;
       row.append(error);
     }
     return row;

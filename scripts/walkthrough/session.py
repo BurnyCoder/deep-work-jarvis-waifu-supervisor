@@ -57,16 +57,24 @@ class DemoSession:
         self.state.record_verdict(
             productive, Config.capture_interval_s // 60, observed, reason, now=self.now,
         )
+        model_status = "productive" if productive else "unproductive"
+        # Match Scheduler._monitor_tick's returned telemetry keys verbatim.
         self.runtime.mark_finished("monitor", {
-            "status": "productive" if productive else "unproductive",
+            "status": model_status,
+            "model_status": model_status,
             "verdict_id": self.state.last_verdict["verdict_id"],
+            "verdict_ts": self.now.isoformat(),
         })
 
     def watcher(self, busy):
         """Publish a scripted watcher observation and apply its dry website policy."""
-        self.state.set_agent_busy(busy)
+        changed = self.state.set_agent_busy(busy)
         self.state.reconcile_enforcement(self.blocker)
-        self.runtime.mark_finished("agent_watch", {"status": "busy" if busy else "idle"})
+        # Match Scheduler._finish_agent_watch_tick's "working" / "idle" status values.
+        self.runtime.mark_finished(
+            "agent_watch",
+            {"status": "working" if busy else "idle", "changed": changed},
+        )
 
     @contextmanager
     def serve(self):

@@ -2,7 +2,7 @@
  * Deep Work dashboard presentation.
  * Global context: semantic HTML owns meaning, this file only supplies the
  * responsive visual hierarchy. No framework or build step is required.
- * CSS grid reference: https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout
+ * CSS grid reference: https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout
  */
 
 :root {
@@ -1088,7 +1088,7 @@ summary:focus-visible {
 }
 
 /* Respect the operating-system preference for reduced animation:
-   https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion */
+   https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
