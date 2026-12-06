@@ -76,9 +76,9 @@ _TEMPLATES = {
         "be read aloud."
     ),
     # State the goal, affected access groups, and transition constraint explicitly;
-    # OpenAI's current model guidance recommends outcome-focused prompts with
-    # concrete goals, relevant context, constraints, and success criteria:
-    # https://developers.openai.com/api/docs/guides/latest-model#prompting-best-practices
+    # OpenAI's prompting guidance recommends explicit goals, relevant context,
+    # constraints, and success criteria:
+    # https://developers.openai.com/api/docs/guides/prompt-engineering#prompting-best-practices-for-the-latest-model
     "goal_access_start": (
         "A user has started a temporary goal-scoped exception for website/app "
         "access for the explicit goal: {goal!r}. Its selected access groups "

@@ -14,7 +14,7 @@ from typing import Mapping
 
 # Startup calls load_dotenv() explicitly; its default search walks upward from
 # the calling source file and existing environment values win:
-# https://bbc2.github.io/python-dotenv/#getting-started
+# https://saurabh-kumar.com/python-dotenv/#getting-started
 from dotenv import load_dotenv
 
 # The exact phrase the user must type to turn enforcement OFF (requirement 6):
@@ -97,10 +97,14 @@ class Config:
     # Speech remains on an audio-output model because Luna outputs text only:
     # https://developers.openai.com/api/docs/models/gpt-6-luna
     tts_engine: str = "openai"               # "openai" | "pyttsx3" fallback
-    # gpt-4o-mini-tts is deprecated; OpenAI lists removal on January 6, 2027:
+    # gpt-4o-mini-tts is deprecated; OpenAI lists removal on January 6, 2027,
+    # and its documented replacement (gpt-realtime-2.1-mini) requires the
+    # Realtime API rather than /v1/audio/speech:
     # https://developers.openai.com/api/docs/deprecations
     tts_model: str = "gpt-4o-mini-tts"       # https://developers.openai.com/api/docs/guides/text-to-speech
-    tts_voice: str = "coral"                 # one of the 13 built-in voices
+    # One of the 13 built-in TTS voices:
+    # https://developers.openai.com/api/docs/guides/text-to-speech#voice-options
+    tts_voice: str = "coral"
     capture_interval_s: int = 300            # delay after each completed tick
     progress_window_captures: int = 5        # max history, min 2 for comparison
     kill_interval_s: int = 3                 # app-kill sweep period (seconds)
