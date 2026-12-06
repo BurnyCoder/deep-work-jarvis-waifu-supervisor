@@ -33,6 +33,7 @@ When behavior changes, check executable code and focused tests first, then
 guide. External platform claims should be checked against current primary
 documentation.
 
-The dated [independent fact-check evidence table](../reports/2026-10-22-independent-fact-check.md)
+The dated [independent fact-check evidence table](../reports/2026-12-06-independent-fact-check.md)
 records checked claims, corrections, supporting sources, and verification
-limits across these pages and the implementation.
+limits across these pages and the implementation (earlier records remain in
+[Experiment reports](../reports/README.md)).

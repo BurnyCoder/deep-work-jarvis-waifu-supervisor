@@ -18,8 +18,8 @@ succeeds.
 | Agent watcher | One current stitched JPEG and the agent-activity prompt | The JPEG and each successfully written request/response exchange; only an actual busy/idle transition attempts an event, which appears in JSONL after its append succeeds |
 | Text feedback | A message-specific prompt plus a bounded current-session summary: topic, elapsed time, streak, allowance, relevant access state, break/agent state, and at most five recent observations | Each successfully written request/response exchange and the complete prompt/output log |
 | Verdict correction | No new image. A changed correction queues a text prompt containing the old/new labels and the same bounded current-session summary | The append-only correction event after its JSONL append succeeds, then any successfully written acknowledgement exchange; the original vision exchange is unchanged |
-| OpenAI speech | Only the utterance text selected for speech | A streamed WAV in the OS temporary directory until successful playback deletes it; speech responses and audio are not copied into `results/llm/` |
-| pyttsx3 speech | Nothing for synthesis or playback | Audio is synthesized and played locally; the monitoring and text-generation paths above still use OpenAI |
+| OpenAI speech | Only the utterance text selected for speech via the [OpenAI Speech API](https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create) (`gpt-4o-mini-tts`, scheduled for [removal on January 6, 2027](https://developers.openai.com/api/docs/deprecations)) | A streamed WAV in the OS temporary directory until successful [`winsound`](https://docs.python.org/3/library/winsound.html) playback deletes it; speech responses and audio are not copied into `results/llm/` |
+| pyttsx3 speech | Nothing for synthesis or playback | Audio is synthesized and played locally via [pyttsx3](https://pypi.org/project/pyttsx3/); the monitoring and text-generation paths above still use OpenAI |
 
 The default capture combines one screenshot from every monitor enumerated by mss with
 one frame from camera index `0` when that read succeeds. Each tile is resized
@@ -95,8 +95,10 @@ repository. A ChatGPT subscription does not configure this application's API
 organization or billing.
 
 Verdict corrections are not training examples for this app. They do not enter
-future analyzer prompts, update a model, or alter the rolling capture window.
-Their acknowledgement is still a separate text request to OpenAI.
+future vision analyzer prompts, update a model, or alter the rolling capture
+window. Their acknowledgement is still a separate text request to OpenAI, and
+later text-feedback prompts receive the effective `productive` label in
+`SessionState.context_summary()`.
 
 ## Cost shape
 

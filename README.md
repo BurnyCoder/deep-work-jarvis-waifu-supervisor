@@ -68,7 +68,7 @@ Next, you leave the editor to read the CSV rule about commas inside quoted
 fields. The monitor sees the specification but marks the check off track.
 Choose **Actually productive** on the latest card. Its effective label and the
 session totals update. The original explanation stays visible, and **Restore
-model verdict** reverses the correction. [CSV specification, section 2](https://www.rfc-editor.org/rfc/rfc4180#section-2) · [Verdict corrections](docs/verdict-corrections.md)
+model verdict** reverses the correction. [CSV specification, section 2](https://www.rfc-editor.org/rfc/rfc4180.html#section-2) · [Verdict corrections](docs/verdict-corrections.md)
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/correct-verdict-phone.png">
@@ -192,6 +192,7 @@ flowchart LR
     UI --> State
     State --> Enforcer
     State --> Local
+    State -->|"gated transitions & corrections"| Feedback
     Scheduler --> Enforcer
     Scheduler --> Productive
     Scheduler --> Agent
@@ -240,7 +241,9 @@ for module ownership, threads, locks, and transition details.
 - A webcam is optional: an unsuccessful read omits its panel. Audio is optional
   for enforcement, although speech failures are logged.
 
-If Git or uv is missing, install them in PowerShell and open a new terminal:
+If Git or uv is missing, install them in PowerShell via
+[winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/) and
+open a new terminal:
 
 ```powershell
 winget install --id Git.Git -e --source winget
@@ -263,7 +266,7 @@ notepad .env
 
 Replace `sk-your-key-here` in `.env` with the API key, and never commit or
 paste the key into logs. python-dotenv accepts quoted and unquoted values; see
-its [file-format documentation](https://bbc2.github.io/python-dotenv/#file-format).
+its [file-format documentation](https://saurabh-kumar.com/python-dotenv/#file-format).
 For offline speech playback, also change `TTS_ENGINE=pyttsx3`; vision and text
 generation still use OpenAI.
 
@@ -338,8 +341,8 @@ The committed `.env.example` is the copyable source of defaults:
 | `TEXT_MODEL` | `gpt-6-luna` | Feedback-message model |
 | `TEXT_REASONING_EFFORT` | `medium` | Feedback-message reasoning effort |
 | `TTS_ENGINE` | `openai` | Exact `openai` selects OpenAI speech; every other value currently falls back to pyttsx3 |
-| `TTS_MODEL` | `gpt-4o-mini-tts` | OpenAI speech model; OpenAI lists it for [removal on January 6, 2027](https://developers.openai.com/api/docs/deprecations) |
-| `TTS_VOICE` | `coral` | OpenAI speech voice |
+| `TTS_MODEL` | `gpt-4o-mini-tts` | OpenAI speech model; OpenAI lists it for [removal on January 6, 2027](https://developers.openai.com/api/docs/deprecations), and its documented replacement (`gpt-realtime-2.1-mini`) requires the Realtime API rather than `/v1/audio/speech` ([text-to-speech guide](https://developers.openai.com/api/docs/guides/text-to-speech)) |
+| `TTS_VOICE` | `coral` | One of OpenAI's 13 built-in speech voices ([voice options](https://developers.openai.com/api/docs/guides/text-to-speech#voice-options)) |
 | `CAPTURE_INTERVAL_S` | `300` | Seconds waited after a completed productivity tick before the next tick begins |
 | `PROGRESS_WINDOW_CAPTURES` | `5` | Maximum retained same-context captures; minimum 2, comparison starts at capture 2 |
 | `KILL_INTERVAL_S` | `3` | Fixed delay between enforcement ticks |
@@ -470,11 +473,15 @@ interactive `--dry-hosts` run exercises the UI and loops without hosts writes.
 Use the bounded, side-effect-labeled checks in
 [Verification](docs/verification.md).
 
-Dashboard JavaScript regressions also use Node.js's built-in test runner:
-`node --test tests/dashboard.test.cjs`. Node.js 22 or later is a test-only
-prerequisite; the application and Python tests do not require it. See the
-[independent fact-check record](reports/2026-10-22-independent-fact-check.md)
-for evidence, corrections, sources, and remaining verification limits.
+Dashboard JavaScript regressions also use Node.js's built-in
+[test runner](https://nodejs.org/api/test.html):
+`node --test tests/dashboard.test.cjs`. [Node.js](https://nodejs.org/en/download)
+22 or later is a test-only prerequisite (Node.js 20 reached EOL in April 2026;
+see [Node.js previous releases](https://nodejs.org/en/about/previous-releases));
+the application and Python tests do not require it. See the
+[independent fact-check record](reports/2026-12-06-independent-fact-check.md)
+(and earlier records in the [experiment index](reports/README.md)) for evidence,
+corrections, sources, and remaining verification limits.
 
 ## More documentation
 

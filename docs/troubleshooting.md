@@ -41,7 +41,8 @@ environment problem.
 ### `OPENAI_API_KEY missing`
 
 Copy `.env.example` to `.env` and replace its placeholder. The code loads
-`.env` without overriding an already defined process environment value, so an
+`.env` via [python-dotenv](https://saurabh-kumar.com/python-dotenv/#getting-started)
+without overriding an already defined process environment value, so an
 old `OPENAI_API_KEY` in the launching environment wins over the file.
 
 An API key and API billing are separate from a ChatGPT subscription. Never put
@@ -266,11 +267,15 @@ rolling in-memory window for a later request.
 
 - Search for `speech queued:` followed by `TTS failed`; older logs used
   `speaking:` for the enqueue operation. Queueing is not proof of playback.
-- With exact `TTS_ENGINE=openai`, verify network, speech-model/voice access,
-  Windows WAV playback, and the OS temporary directory. A failed path can leave
-  a temporary WAV.
-- Any other engine value selects pyttsx3. Verify a Windows SAPI voice is
-  installed and available to that user.
+- With exact `TTS_ENGINE=openai`, verify network, speech-model/voice access
+  (note OpenAI scheduled `gpt-4o-mini-tts` for
+  [removal on January 6, 2027](https://developers.openai.com/api/docs/deprecations),
+  and its documented replacement `gpt-realtime-2.1-mini` requires the Realtime
+  API rather than `/v1/audio/speech`), Windows WAV playback
+  ([`winsound`](https://docs.python.org/3/library/winsound.html)), and the OS
+  temporary directory. A failed path can leave a temporary WAV.
+- Any other engine value selects [pyttsx3](https://pypi.org/project/pyttsx3/).
+  Verify a Windows SAPI voice is installed and available to that user.
 - Speech is FIFO and asynchronous. Normal shutdown waits only a bounded time
   for transition generation and does not guarantee that all queued audio
   finishes.

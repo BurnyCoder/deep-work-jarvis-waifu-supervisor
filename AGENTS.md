@@ -164,7 +164,9 @@ narrow owning page and link to it; do not copy its detailed contract into
   the interval's accounting link: later correction changes effective history
   and rate without resurrecting the post-break streak. OFF may correct its
   preserved history. Corrections never change analyzer history/prompts,
-  enforcement, access, break timing, or social allowance.
+  enforcement, access, break timing, or social allowance (note that
+  `SessionState.context_summary()` reads effective `productive` labels for the
+  bounded five-entry slice sent in subsequent text-feedback prompts).
 - Hold the shared lifecycle coordinator through the source `verdict` JSONL
   append so a correction cannot overtake it. Each real change appends a
   `verdict_corrected` audit record and queues one neutral AI-written
@@ -243,10 +245,13 @@ narrow owning page and link to it; do not copy its detailed contract into
   reconciliation, and rolls partial/close-time writes back to the previous line
   boundary before retry. Matching transition speech waits until earlier events
   are durable. All ready session, break, agent, goal-transition, and
-  verdict-correction work shares one FIFO worker. A goal request still gated on
-  failed enforcement or event durability is not ready and may be overtaken by
-  an independent later
-  acknowledgment; preserve that behavior and never announce unapplied access.
+  verdict-correction work shares one FIFO worker. A goal request still waiting
+  behind its policy gate (failed hosts enforcement, or a goal start suspended
+  during BREAK) is not ready and may be overtaken by an independent later
+  acknowledgment, including when an earlier JSONL line also needs a durability
+  retry; a request waiting solely on JSONL durability remains ahead of later
+  acknowledgments in FIFO order. Preserve that behavior and never announce
+  unapplied access.
 - Positive social-break minutes are reserved in full when the break starts.
   Manual stop charges each started minute and refunds the unelapsed reservation
   to the break's starting local date; natural expiry consumes the full amount.
