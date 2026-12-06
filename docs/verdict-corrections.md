@@ -80,8 +80,9 @@ Success follows the dashboard's existing POST/redirect flow and returns HTTP
 a current-revision no-op: either redirects without changing the revision,
 appending another event, or generating another acknowledgement. Missing or
 malformed fields return HTTP 400. A missing current verdict, an ID that is no
-longer latest, or any older revision beyond that immediate retry returns HTTP
-409—even if an ABA correction cycle has returned to the requested label. The
+longer latest, or any older revision beyond that immediate retry returns
+[HTTP 409 Conflict](https://www.rfc-editor.org/rfc/rfc9110.html#name-409-conflict)—even
+if an ABA correction cycle has returned to the requested label. The
 UUID and monotonically increasing correction revision prevent an old tab from
 overwriting a newer evaluation or replaying an obsolete command after a
 correct/restore cycle.
@@ -101,9 +102,10 @@ Each `last_verdict` and `evaluation_history` entry in `/status` has these fields
 | `observed` | Unchanged model-written visual observation |
 
 The matching result under `runtime.loops.monitor.last_result` retains the raw
-scheduler `status`, `model_status`, and `verdict_id`. The dashboard matches that
-ID to the latest verdict and renders the effective label, including “corrected
-from …” copy when needed. Correcting history does not create a new monitor run.
+scheduler `status`, `model_status`, `verdict_id`, and `verdict_ts`. The
+dashboard matches that ID to the latest verdict and renders the effective label,
+including “corrected from …” copy when needed. Correcting history does not
+create a new monitor run.
 
 ## Append-only events and failure handling
 
@@ -137,7 +139,8 @@ bounded current-session summary returned by `SessionState.context_summary()`,
 and explicitly tells the model not to praise, nudge, challenge the user, or
 reinterpret the visual evidence. That summary contains the current topic,
 timing, streak, allowance, relevant access/break/agent state, and at most five
-recent monitor observations. It needs no hosts-policy approval, but it cannot
+recent monitor observations (using each entry's effective `productive` label
+for text-feedback grounding; vision analyzer prompts never read this summary). It needs no hosts-policy approval, but it cannot
 become delivery-ready before the correction event is durable.
 Model or speech failure does not roll back the correction and the claimed
 acknowledgement is not retried.

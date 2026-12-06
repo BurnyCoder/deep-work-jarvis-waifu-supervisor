@@ -14,7 +14,7 @@ from pathlib import Path
 
 # Pydantic BaseModel supplies the schema used for structured output validation;
 # a refusal or incomplete response need not contain a valid parsed verdict:
-# https://docs.pydantic.dev/latest/concepts/models/
+# https://pydantic.dev/docs/validation/latest/concepts/models/
 from pydantic import BaseModel
 
 from deepwork.access_policy import access_labels
@@ -39,7 +39,7 @@ AGENT_IMAGE_DETAIL = "low"
 # The music-video exception keeps secondary background media neutral while the
 # independent work evidence remains responsible for every productive verdict.
 # Concrete writing choices are more reliable than broad tone labels:
-# https://developers.openai.com/api/docs/guides/latest-model#prompting-best-practices
+# https://developers.openai.com/api/docs/guides/prompt-engineering#prompting-best-practices-for-the-latest-model
 SYSTEM_PROMPT = (
     "You are a gentle, encouraging productivity coach. You receive a series of "
     "labeled captures from successive monitoring intervals during a deep-work "
@@ -331,7 +331,7 @@ class ProductivityAnalyzer:
         # the model does not mistake website/app access for evidence of progress.
         # OpenAI recommends prompts state the goal, context, constraints, and
         # required evidence explicitly:
-        # https://developers.openai.com/api/docs/guides/latest-model#prompting-best-practices
+        # https://developers.openai.com/api/docs/guides/prompt-engineering#include-relevant-context-information
         permanent_labels = (
             ", ".join(access_labels(allowed_groups)) if allowed_groups else "none"
         )

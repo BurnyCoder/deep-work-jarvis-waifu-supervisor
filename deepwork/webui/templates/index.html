@@ -40,7 +40,7 @@
 <head>
   <meta charset="utf-8">
   <!-- Responsive viewport guidance:
-       https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag -->
+       https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Deep Work</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
@@ -84,7 +84,7 @@
             <h3 id="start-heading">Start a focused session</h3>
             <form method="post" action="/start" class="form-grid">
               <!-- Native datalist supplies the dependency-free topic history:
-                   https://developer.mozilla.org/en-US/docs/Web/HTML/Element/datalist -->
+                   https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/datalist -->
               <div class="field field-wide">
                 <label for="session-topic">What are you working on?</label>
                 <input id="session-topic" name="topic" list="topics"
@@ -177,7 +177,7 @@
               {{ access_picker(
                 "goal",
                 "Websites and apps needed for this goal",
-                "Choose one or more groups. Allowed website or app activity still has to serve the stated goal to count as productive work.",
+                "Choose one or more groups. Allowed website or app activity still has to serve both the session topic and the stated goal to count as productive work.",
                 access_options
               ) }}
 

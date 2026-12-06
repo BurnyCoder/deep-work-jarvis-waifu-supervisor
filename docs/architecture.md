@@ -139,7 +139,7 @@ flowchart TD
         Monitor -->|"only while monitoring active"| Context["immutable monitoring context"]
         Context --> CaptureLock["shared capture lock"]
         AgentWatch --> CaptureLock
-        CaptureLock --> Capture["all monitors + optional webcam<br/>labeled 960 px-wide vertical tiles"]
+        CaptureLock --> Capture["monitors enumerated by mss + optional webcam<br/>labeled 960 px-wide vertical tiles"]
         Capture -->|"monitor caller"| CaptureGate{"same active context<br/>after capture?"}
         CaptureGate -- no --> EarlyStale["context_changed<br/>no file or API call"]
         CaptureGate -- yes --> MonitorSave["save quality-80 JPEG"]
@@ -219,17 +219,17 @@ moves; other documents should link here instead of maintaining another copy.
 | `deepwork/scheduler.py` | Enforcer, context-safe productivity monitor, agent watcher, fixed-delay daemon loops, and the shared capture lock |
 | `deepwork/blocking/admin.py` | Windows administrator check and `runas` self-relaunch |
 | `deepwork/blocking/hosts_blocker.py` | Marker-fenced hosts replacement/removal, best-effort DNS-cache flush, and the dry-run adapter |
-| `deepwork/blocking/app_killer.py` | Case-insensitive exact-name termination requests through psutil; does not wait for process exit |
-| `deepwork/monitoring/screen_capture.py` | One Pillow image per monitor enumerated by mss, excluding its aggregate entry |
-| `deepwork/monitoring/webcam_capture.py` | DirectShow camera-index-0 frame; an unsuccessful read returns `None`, while an exception fails that capture tick |
-| `deepwork/monitoring/stitcher.py` | Labeled vertical composite after resizing each monitor/webcam tile to 960 pixels wide |
-| `deepwork/monitoring/analyzer.py` | Original-detail rolling productivity verdicts and low-detail single-capture agent-activity verdicts |
+| `deepwork/blocking/app_killer.py` | Case-insensitive exact-name termination requests through [psutil](https://psutil.io/7.2/); does not wait for process exit |
+| `deepwork/monitoring/screen_capture.py` | One Pillow image per monitor enumerated by [mss](https://python-mss.readthedocs.io/stable/api.html), excluding its aggregate entry |
+| `deepwork/monitoring/webcam_capture.py` | DirectShow camera-index-0 frame via OpenCV; an unsuccessful read returns `None`, while an exception fails that capture tick |
+| `deepwork/monitoring/stitcher.py` | Labeled vertical composite via [Pillow](https://pillow.readthedocs.io/en/stable/reference/Image.html#PIL.Image.Image.resize) after resizing each monitor/webcam tile to 960 pixels wide |
+| `deepwork/monitoring/analyzer.py` | Original-detail rolling productivity verdicts and low-detail single-capture agent-activity verdicts via the [OpenAI Responses API](https://developers.openai.com/api/reference/resources/responses) |
 | `deepwork/feedback/goal_access.py` | Policy/event-durability gates and the independent FIFO transition-message worker; the historical filename also covers non-goal transitions |
 | `deepwork/feedback/messages.py` | Context-grounded good-luck, nudge, milestone, break, goal-access, verdict-correction, and agent-transition prompts |
-| `deepwork/feedback/tts.py` | OpenAI temporary-WAV or per-utterance pyttsx3 adapters behind one FIFO daemon worker |
-| `deepwork/webui/app.py` | Flask factory plus session, access, break, agent, latest-verdict correction, and disable routes |
+| `deepwork/feedback/tts.py` | [OpenAI Speech API](https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create) temporary-WAV ([`winsound`](https://docs.python.org/3/library/winsound.html)) or per-utterance [pyttsx3](https://pypi.org/project/pyttsx3/) adapters behind one FIFO daemon worker |
+| `deepwork/webui/app.py` | [Flask](https://flask.palletsprojects.com/en/stable/patterns/appfactories/) factory plus session, access, break, agent, latest-verdict correction, and disable routes |
 | `deepwork/webui/status.py` | Composition of locked state and scheduler snapshots |
-| `deepwork/webui/server.py` | Threaded loopback binding, readiness polling, optional one-tab browser opening, and server cleanup |
+| `deepwork/webui/server.py` | Threaded loopback [Werkzeug](https://werkzeug.palletsprojects.com/en/stable/serving/) binding, readiness polling, optional one-tab browser opening, and server cleanup |
 | `deepwork/webui/templates/` and `deepwork/webui/static/` | Dashboard rendering, shared access picker, safe text insertion, native form actions, and non-overlapping status polling |
 
 ## Scheduler cadence and tick ownership
@@ -418,7 +418,7 @@ external API boundaries, retention, and cleanup responsibilities are defined in
 
 `GET /status` takes one locked state snapshot, adds `server_time`, and merges a
 separate locked `RuntimeStatus` snapshot. It returns JSON-safe copies and
-`Cache-Control: no-store`. The state side includes session/mode information,
+[`Cache-Control: no-store`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control). The state side includes session/mode information,
 effective task access, break and grant state, verdict history, monitoring
 eligibility, and **desired** enforcement counts plus the reconciliation flag.
 The runtime side includes the three loop records described above. The browser

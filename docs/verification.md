@@ -39,7 +39,9 @@ metadata and the lock agree without modifying either; see uv's
 [locking and syncing documentation](https://docs.astral.sh/uv/concepts/projects/sync/).
 
 The JavaScript regression command needs [Node.js](https://nodejs.org/en/download)
-22 or later, only for development verification. It uses the built-in
+22 or later (Node.js 20 reached EOL in April 2026; see
+[Node.js previous releases](https://nodejs.org/en/about/previous-releases)),
+only for development verification. It uses the built-in
 [test runner](https://nodejs.org/api/test.html) and small DOM stubs, without npm
 packages. Install Node separately if absent; `uv sync` installs Python packages
 only. These tests exercise rendered status, checkbox edits, and polling timers;
@@ -219,7 +221,7 @@ play speech. They are separate from the hardware/network-free tests above.
 
 1. Verify the exact target ID and supported reasoning levels against the
    [OpenAI model catalog](https://developers.openai.com/api/docs/models), then
-   follow the [migration guidance](https://developers.openai.com/api/docs/guides/latest-model#update-api-and-model-parameters).
+   follow OpenAI's [latest-model migration guidance](https://developers.openai.com/api/docs/guides/latest-model).
    Check all three model settings in defaults, `.env.example`, and the local
    `.env`; preserve independently configured reasoning and speech settings.
    Existing process environment values take precedence over `.env`.

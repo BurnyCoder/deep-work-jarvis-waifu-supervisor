@@ -231,11 +231,11 @@ break's starting date. Manual stop is the only refund path: starting a new
 session, Disable, or process shutdown clears a break without refunding unused
 minutes.
 
-The break ends automatically on the first enforcer tick after its displayed end
-time, or immediately through the Stop button. Completion returns to ON, removes
-break-only access, makes any still-active goal grant eligible again, resets the
-productive streak, and resumes productivity monitoring unless agent-busy mode
-still pauses it.
+The break ends automatically on the first enforcer tick at or after its
+displayed end time, or immediately through the Stop button. Completion returns
+to ON, removes break-only access, makes any still-active goal grant eligible
+again, resets the productive streak, and resumes productivity monitoring unless
+agent-busy mode still pauses it.
 
 ## Agentic engineering mode
 
@@ -250,11 +250,12 @@ effects follow the latest watcher transition:
 - **Initial or repeated idle verdict:** normal website restrictions and
   productivity monitoring stay active. The watcher still reconciles policy, but
   it does not queue a busy-to-idle message without a preceding busy state.
-- **Watcher reports activity:** the complete website blocklist opens and productivity
-  monitoring pauses.
+- **Watcher reports activity:** the complete website blocklist opens,
+  productivity monitoring pauses, and transitioning from idle to busy queues
+  one transition message (`agent_running`).
 - **Busy-to-idle transition:** normal website restrictions return, active
   task/goal website permissions remain open, productivity monitoring resumes,
-  and one transition message is queued.
+  and one transition message (`agent_done`) is queued.
 
 Idle does not prove successful completion: the watcher also treats a visible
 permission prompt or no visible agent as idle. The message therefore asks the
@@ -331,12 +332,16 @@ accepted evaluation, not continuous measurement of attention; see
 [effective accounting](verdict-corrections.md#effective-accounting).
 
 Only the newest verdict can be changed between Productive and Off track. A
-manual correction changes the effective dashboard/accounting label while
-retaining the model label and evidence; it does not retrain or rerun the
-analyzer. See [Latest productivity-verdict corrections](verdict-corrections.md)
-for the complete UI, accounting, HTTP, event, and feedback contract.
+manual correction changes the effective dashboard/accounting label (and the
+effective label included in `SessionState.context_summary()` for later
+text-feedback prompts) while retaining the immutable model label and evidence;
+it does not retrain or rerun the vision analyzer. See
+[Latest productivity-verdict corrections](verdict-corrections.md) for the
+complete UI, accounting, HTTP, event, and feedback contract.
 
-Inspect the JSON directly from PowerShell, replacing the port if needed:
+Inspect the JSON directly from PowerShell with
+[`Invoke-RestMethod`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-restmethod),
+replacing the port if needed:
 
 ```powershell
 Invoke-RestMethod "http://127.0.0.1:5000/status"

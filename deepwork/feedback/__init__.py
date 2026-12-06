@@ -1,2 +1,3 @@
-# feedback subpackage — spoken coaching: LLM-generated message text
-# (messages) and the text-to-speech engines + serialized speech queue (tts).
+# feedback subpackage — spoken coaching: LLM-generated message text (messages),
+# policy/durability-gated transition delivery (goal_access), and the
+# text-to-speech engines + serialized FIFO speech queue (tts).

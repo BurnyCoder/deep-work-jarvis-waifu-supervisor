@@ -8,6 +8,7 @@ methods, results, or limitations. Operational test procedures belong in the
 |---|---|---|
 | 2026-10-13 | [GPT-6 Luna migration: automated and live compatibility checks](2026-10-13-gpt-6-luna.md) | [PDF](2026-10-13-gpt-6-luna.pdf) |
 | 2026-10-22 | [Independent fact-check: corrections, source coverage, and verification limits](2026-10-22-independent-fact-check.md) | [PDF](2026-10-22-independent-fact-check.pdf) |
+| 2026-12-06 | [Independent fact-check: UI/telemetry bugs, shifted upstream anchors, asset integrity, and source coverage](2026-12-06-independent-fact-check.md) | [PDF](2026-12-06-independent-fact-check.pdf) |
 
 The migration is an API compatibility check; the fact-check is a repository
 correctness check. Neither is a controlled model-accuracy or training experiment.
@@ -21,7 +22,7 @@ adapter to apply. The linked reports distinguish these from observed reality.
 From the repository root:
 
 ```powershell
-uv run scripts/render_report.py reports/2026-10-13-gpt-6-luna.md reports/2026-10-22-independent-fact-check.md
+uv run scripts/render_report.py reports/2026-10-13-gpt-6-luna.md reports/2026-10-22-independent-fact-check.md reports/2026-12-06-independent-fact-check.md
 ```
 
 The [renderer](../scripts/render_report.py) pins its own ReportLab and Mistune

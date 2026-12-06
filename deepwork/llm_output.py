@@ -13,7 +13,7 @@ def record_response(response, *, logger: logging.Logger, store: ResultsStore,
     """Record returned evidence, then reject an explicit non-completed status."""
     # JSON mode serializes SDK/Pydantic values; warnings=False avoids serializer
     # diagnostics without dropping fields from the recorded response:
-    # https://docs.pydantic.dev/latest/concepts/serialization/
+    # https://pydantic.dev/docs/validation/latest/concepts/serialization/
     payload = response.model_dump(mode="json", warnings=False)
     # Logging first retains the returned evidence if the subsequent file write fails.
     logger.info("%s response: %s", kind, json.dumps(payload, ensure_ascii=False))

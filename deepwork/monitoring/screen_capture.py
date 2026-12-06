@@ -19,14 +19,14 @@ def grab_to_image(grab) -> Image.Image:
 
 
 def capture_monitors() -> list[Image.Image]:
-    """One PIL image per physical monitor (requirement 3: all monitors)."""
+    """One PIL image per monitor enumerated by mss (excluding aggregate index 0)."""
     # This per-call context releases capture resources promptly. MSS 10.2 also
     # supports sharing an instance across threads; a fresh object is our choice,
     # not a thread-safety requirement:
     # https://python-mss.readthedocs.io/stable/usage.html#multithreading
     with mss.mss() as sct:
-        # sct.monitors[0] is the virtual bounding box of ALL screens;
-        # [1:] are the physical monitors — indexing documented at
+        # sct.monitors[0] is the virtual bounding box of all monitors;
+        # [1:] are the individual monitors enumerated by mss — indexing documented at
         # https://python-mss.readthedocs.io/stable/api.html
         images = [grab_to_image(sct.grab(mon)) for mon in sct.monitors[1:]]
     log.info("captured %d monitor(s)", len(images))
