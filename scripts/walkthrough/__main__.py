@@ -1,7 +1,6 @@
-"""Reproduce the README photographs using Edge and the actual Flask forms."""
+"""Reproduce every README figure: walkthrough photographs, overview images, and tour GIF."""
 
 import logging
-import os
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
@@ -9,8 +8,11 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import expect, sync_playwright
 
 from deepwork.config import CONFIRMATION_PHRASE
+from . import edge
 from .figures import Figures, panel
+from .overview import render_overview
 from .session import DemoSession, GOAL, PRESET, TOPIC
+from .tour import build_tour
 
 
 ASSETS = Path(__file__).resolve().parents[2] / "docs" / "assets" / "walkthrough"
@@ -195,21 +197,14 @@ class Walkthrough:
 
 
 def main():
-    """Build in a temporary directory, then publish the complete set of PNGs."""
+    """Build in a temporary directory, publish the PNGs, then derive the summary media."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    # Playwright's channel can also use per-user Edge. Check machine-wide Windows installs first.
-    # https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge
-    edge_paths = (Path(os.environ[key]) / "Microsoft/Edge/Application/msedge.exe"
-                  for key in ("ProgramFiles(x86)", "ProgramFiles") if key in os.environ)
-    edge = next((path for path in edge_paths if path.is_file()), None)
     with TemporaryDirectory() as temporary, sync_playwright() as playwright:
         root = Path(temporary)
         session = DemoSession(root / "session")
         output = root / "figures"
         output.mkdir()
-        with session.serve() as url, playwright.chromium.launch(
-            channel="msedge", executable_path=edge, args=["--disable-gpu", "--renderer-process-limit=1"],
-        ) as browser:
+        with session.serve() as url, edge.launch(playwright) as browser:
             context = browser.new_context(viewport={"width": 390, "height": 800}, device_scale_factor=1.5,
                                           locale="en-US", timezone_id="UTC", reduced_motion="reduce")
             page = context.new_page()
@@ -224,6 +219,10 @@ def main():
         for file in sorted(output.glob("*.png")):
             copyfile(file, ASSETS / file.name)
         logging.info("Wrote %d walkthrough images to %s", len(list(output.glob("*.png"))), ASSETS)
+        # The overview images and tour embed the freshly published screenshots.
+        with edge.launch(playwright) as browser:
+            render_overview(browser)
+        build_tour()
 
 
 if __name__ == "__main__":
