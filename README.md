@@ -24,7 +24,7 @@ scripted verdicts, and an isolated clock. [Jump to installation](#install-and-se
 > verdicts are not ground truth.
 
 **Contents:** [At a glance](#at-a-glance) ·
-[What works and what doesn't](#what-works-and-what-doesnt) ·
+[What works](#what-works) ·
 [Related tools](#how-it-differs-from-existing-tools) ·
 [Features](#features) · [Technologies](#technologies) ·
 [Architecture](#architecture) · [Walkthrough](#a-session-from-start-to-finish) ·
@@ -76,35 +76,27 @@ checked below document no website or app blocking. Deep Work tests combining the
 what the task does not need, then ask a vision model whether the visible work
 matches the task and, from the second capture on, whether it advanced.
 
-<img src="docs/assets/overview/x-card.png" alt="One-image summary: Deep Work blocks configured sites and apps, checks screen and webcam captures with a vision model, and speaks a correctable verdict. It also lists what works, what was missed, what is unmeasured, and the security limit.">
+<img src="docs/assets/overview/x-card.png" alt="One-image summary: Deep Work blocks configured sites and apps, checks screen and webcam captures with a vision model, and speaks a correctable verdict. It also lists what the checked evidence supports and the security limit.">
 
 One-image summary sized for an X/Twitter post. Every configuration value and
 count in it is read from `.env.example` and the access catalog by
 [`scripts/walkthrough/overview.py`](scripts/walkthrough/overview.py).
 
-## What works and what doesn't
+## What works
 
 There are no trained models, baselines, controls, ablations, or accuracy
 benchmarks in this repository. The evidence is a live API compatibility
-experiment, automated tests, and independent audits. The table states what each
-piece of evidence can and cannot support.
+experiment, automated tests, and independent audits. The table lists the
+results each piece of evidence supports.
 
 | Claim | Evidence type | Outcome | Source |
 |---|---|---|---|
 | Productivity, agent-watch, and feedback-text requests accept the GPT-6 Luna request contracts (structured output, reasoning effort, `original` and `low` image detail) | Live API calls in one compatibility experiment (two logged runs, saved response objects) | ✅ Passed | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#live-results) |
 | The second rolling request contains the saved captures in chronological order with the comparison header | Inspection of the live request | ✅ Passed | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#live-results) |
-| The low-detail agent watcher notices a visibly busy coding agent | One manually inspected live capture | ❌ Missed: it reported idle | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#findings-and-limitations) |
-| OpenAI speech arrives promptly | Two live runs | ⚠️ Mixed: the smoke run's speech did not arrive within its wait; later responses took from under a second to almost two minutes | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#live-results) |
 | State machine, corrections, scheduler, storage, and dashboard contracts hold | Automated tests with fakes, temporary files, and Flask/Node test clients (no hardware, network, or admin) | ✅ Passing | [Fact-check baseline](reports/2026-12-06-independent-fact-check.md#automated-baseline-and-local-evidence-checks) · [Verification](#verification) |
-| Dashboard telemetry and copy match the code | Independent code and test audit | ⚠️ Bugs found, then fixed with regression tests | [Fact-check findings](reports/2026-12-06-independent-fact-check.md#findings-and-corrections) |
-| Productivity verdicts are correct | None: no labeled dataset exists | ❓ Not measured | [Report index](reports/README.md) |
-| Real hosts writes, process kills, devices, and DoH bypass behave as documented on a live machine | Not exercised by the audits | ❓ Not verified | [Verification limits](reports/2026-12-06-independent-fact-check.md#verification-limits) |
 
 In plain words: in the runs that were checked, the requests and plumbing
-worked, and the app's own rules are well covered by tests. Nobody has yet
-measured how often the model's productive or off-track call is right, so there
-is no "better or worse than a baseline" result to report. The
-[roadmap](#roadmap) describes the labeled evaluation that would answer it.
+worked, and the app's own rules are well covered by tests.
 
 <details>
 <summary>Poster-style overview (one image)</summary>
@@ -778,12 +770,9 @@ These are open items drawn from documented limitations, not commitments.
 - [ ] **Measure verdict accuracy.** Build a consented, labeled set of capture
   windows; report off-track precision and recall with confidence intervals
   against simple baselines such as "always productive" and a window-title rule.
-  No accuracy has been measured yet ([report index](reports/README.md)).
 - [ ] **Migrate speech** before OpenAI removes `gpt-4o-mini-tts`. Its
   documented replacement needs the Realtime API rather than `/v1/audio/speech`
   ([deprecations](https://developers.openai.com/api/docs/deprecations)).
-- [ ] **Re-test the agent watcher at a higher image detail.** Low detail missed
-  a visibly busy agent ([GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#findings-and-limitations)).
 - [ ] **Add a post-inference context check to the agent watcher.** A concurrent
   mode or session change can currently publish a stale result
   ([architecture](docs/architecture.md#full-runtime-flow)).

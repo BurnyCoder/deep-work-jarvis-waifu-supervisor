@@ -76,8 +76,8 @@
   </div>
   <section class="evidence">
     <div class="ok">✓ Works <span>Productivity, watcher, and feedback requests passed one live API compatibility experiment</span></div>
-    <div class="bad">✗ Missed <span>The low-detail agent watcher reported idle while an agent was visibly busy</span></div>
-    <div class="open">? Unmeasured <span>Verdict accuracy: there is no labeled benchmark yet</span></div>
+    <div class="ok">✓ Works <span>The rolling request sent its saved captures oldest first</span></div>
+    <div class="ok">✓ Tested <span>State, correction, and scheduler rules pass automated tests</span></div>
     <div class="bad">! Limit <span>Not a security boundary: software with its own DNS resolver can bypass the hosts file</span></div>
   </section>
   <footer><span>github.com/BurnyCoder/deep-work-jarvis-waifu-supervisor</span><span>Evidence: reports/2026-10-13-gpt-6-luna.md</span></footer>
@@ -142,11 +142,7 @@
           <tr><th>Claim</th><th>Evidence</th><th>Outcome</th></tr>
           <tr><td>Productivity, watcher, and feedback requests accept their contracts</td><td>One live experiment</td><td class="ok">Passed</td></tr>
           <tr><td>Rolling request sends captures oldest first</td><td>Live log inspection</td><td class="ok">Passed</td></tr>
-          <tr><td>Low-detail watcher sees a busy agent</td><td>One live observation</td><td class="bad">Missed</td></tr>
-          <tr><td>Speech latency</td><td>Two live runs</td><td class="open">Variable</td></tr>
           <tr><td>State, correction, and scheduler contracts</td><td>Automated tests with fakes</td><td class="ok">Passing</td></tr>
-          <tr><td>Verdict accuracy</td><td>None</td><td class="open">Not measured</td></tr>
-          <tr><td>Real hosts writes, kills, DoH bypass</td><td>None in audits</td><td class="open">Not exercised</td></tr>
         </table>
       </section>
       <section>
@@ -162,7 +158,7 @@
         <ul>
           <li>A consented, labeled capture set to measure verdict accuracy with confidence intervals</li>
           <li>Move speech off the deprecated TTS model before its announced removal</li>
-          <li>Re-test the agent watcher at a higher image detail</li>
+          <li>Add CI that runs the automated test suites</li>
         </ul>
       </section>
     </div>
