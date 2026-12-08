@@ -98,14 +98,10 @@ results each piece of evidence supports.
 In plain words: in the runs that were checked, the requests and plumbing
 worked, and the app's own rules are well covered by tests.
 
-<details>
-<summary>Poster-style overview (one image)</summary>
-
 <img src="docs/assets/overview/poster.png" alt="Conference-style poster: problem, six-step method, four dashboard examples, evidence table, limits and privacy, related tools, and next steps.">
 
-Laid out at the 14:9 landscape ratio of
+Poster-style overview, laid out at the 14:9 landscape ratio of
 [NeurIPS 2026 main-conference posters](https://neurips.cc/Conferences/2026/PosterInstructions).
-</details>
 
 ## How it differs from existing tools
 
