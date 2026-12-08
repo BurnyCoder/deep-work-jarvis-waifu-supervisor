@@ -265,32 +265,32 @@ first enforcer tick at or after its end time. The full mode table is in
 
 ```mermaid
 sequenceDiagram
-    participant Loop as Monitor loop
+    participant Mon as Monitor loop
     participant State as Session state
     participant Cap as Capture (mss + camera 0)
     participant Store as results/
     participant Win as Rolling analyzer
     participant AI as OpenAI Responses API
     participant Voice as Speech queue
-    Loop->>State: monitoring active? read context snapshot
-    Note over Loop,Win: A changed context resets the rolling window first
-    Loop->>Cap: capture under the shared capture lock
-    Cap-->>Loop: labeled stitched composite
-    Loop->>State: same context after capture?
+    Mon->>State: monitoring active? read context snapshot
+    Note over Mon,Win: A changed context resets the rolling window first
+    Mon->>Cap: capture under the shared capture lock
+    Cap-->>Mon: labeled stitched composite
+    Mon->>State: same context after capture?
     alt context changed during capture
-        Loop-->>Loop: context_changed, no file or API call
+        Mon-->>Mon: context_changed, no file or API call
     else context unchanged
-        Loop->>Store: save quality-80 JPEG
-        Loop->>Win: add to window (at most PROGRESS_WINDOW_CAPTURES)
+        Mon->>Store: save quality-80 JPEG
+        Mon->>Win: add to window (at most PROGRESS_WINDOW_CAPTURES)
         Win->>AI: 1 to N JPEGs oldest first + topic, groups, goal
         AI-->>Win: productive, reason, observed
         Win->>Store: persist the returned response
-        Loop->>State: record verdict only if context still matches
+        Mon->>State: record verdict only if context still matches
         alt accepted
-            Loop->>Store: append verdict event to session JSONL
-            Loop->>Voice: reason, or AI-written nudge or milestone text, if still uncorrected
+            Mon->>Store: append verdict event to session JSONL
+            Mon->>Voice: reason, or AI-written nudge or milestone text, if still uncorrected
         else context changed during model work
-            Loop-->>Loop: context_changed, no verdict, event, or speech
+            Mon-->>Mon: context_changed, no verdict, event, or speech
         end
     end
 ```
