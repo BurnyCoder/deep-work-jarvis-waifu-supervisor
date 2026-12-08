@@ -2,7 +2,7 @@
 
 Global context: the README opens with these images. Each is an HTML page
 (`overview.html`) photographed in the same Edge build as the walkthrough.
-Numbers on the images are read from code, never typed into the template:
+Configuration values and counts are read from code, never typed into the template:
 cadence, window size, and model come from `.env.example` through the app's
 own `load_config()`, and the group count comes from the access catalog.
 Result statements are qualitative and cite the dated report they summarize.

@@ -78,8 +78,8 @@ matches the task and, from the second capture on, whether it advanced.
 
 <img src="docs/assets/overview/x-card.png" alt="One-image summary: Deep Work blocks configured sites and apps, checks screen and webcam captures with a vision model, and speaks a correctable verdict. It also lists what works, what was missed, what is unmeasured, and the security limit.">
 
-One-image summary sized for an X/Twitter post. Every number in it is read from
-`.env.example` and the access catalog by
+One-image summary sized for an X/Twitter post. Every configuration value and
+count in it is read from `.env.example` and the access catalog by
 [`scripts/walkthrough/overview.py`](scripts/walkthrough/overview.py).
 
 ## What works and what doesn't

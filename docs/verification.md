@@ -91,7 +91,7 @@ desktop and phone PNGs are copied to `docs/assets/walkthrough/`.
 
 The same command then writes the README summary media to
 `docs/assets/overview/`: the X card and poster (`overview.py`, which reads
-every number from `.env.example` and the access catalog) and the animated tour
+every configuration value and count from `.env.example` and the access catalog) and the animated tour
 (`tour.py`, built from the desktop PNGs). Either can be rebuilt alone without
 re-running the dashboard:
 
