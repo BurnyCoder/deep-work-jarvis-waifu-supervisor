@@ -89,6 +89,20 @@ desktop and phone PNGs are copied to `docs/assets/walkthrough/`.
 [Playwright screenshots](https://playwright.dev/python/docs/screenshots) ·
 [Microsoft Edge browser channel](https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge)
 
+The same command then writes the README summary media to
+`docs/assets/overview/`: the X card and poster (`overview.py`, which reads
+every number from `.env.example` and the access catalog) and the animated tour
+(`tour.py`, built from the desktop PNGs). Either can be rebuilt alone without
+re-running the dashboard:
+
+```powershell
+uv run python -m scripts.walkthrough.tour
+uv run --locked --with playwright==1.65.3 python -m scripts.walkthrough.overview
+```
+
+Open both PNGs and step through the GIF frames. `tests/test_readme_contract.py`
+checks that each file loads and is referenced by the README.
+
 Open the rendered [README walkthrough](../README.md#a-session-from-start-to-finish)
 at a desktop and a phone width. Check that the selected controls, input fields,
 evidence text, and original and corrected labels can all be read. The phone

@@ -22,8 +22,9 @@ places.
 
 ## Documentation ownership
 
-Keep clone-to-first-session instructions and the short architecture graph in
-the top-level README. Put operational instructions in the user guide, internal
+Keep clone-to-first-session instructions, the short architecture diagrams, the
+summary media, the evidence summary, the related-tools comparison, the roadmap,
+and the glossary in the top-level README. Put operational instructions in the user guide, internal
 design and module ownership in the architecture guide, data-handling claims in
 the privacy guide, test procedures in the verification guide, and contributor
 rules in `AGENTS.md`. Link to the canonical section instead of copying it.

@@ -23,6 +23,290 @@ scripted verdicts, and an isolated clock. [Jump to installation](#install-and-se
 > `--dry-hosts`. This is an enforcement aid, not a security boundary, and AI
 > verdicts are not ground truth.
 
+**Contents:** [At a glance](#at-a-glance) ·
+[What works and what doesn't](#what-works-and-what-doesnt) ·
+[Related tools](#how-it-differs-from-existing-tools) ·
+[Features](#features) · [Technologies](#technologies) ·
+[Architecture](#architecture) · [Walkthrough](#a-session-from-start-to-finish) ·
+[Methodology](#methodology-and-runtime-flow) · [Install](#install-and-set-up) ·
+[Run](#run-and-use-the-app) · [Configuration](#configuration) ·
+[Privacy](#data-privacy-and-cost) · [Recovery](#shutdown-and-recovery) ·
+[Verification](#verification) · [Roadmap](#roadmap) · [Glossary](#glossary)
+
+## At a glance
+
+### In plain words
+
+You tell the app what you are working on, such as "fix the CSV importer," and
+which distracting sites or apps that task genuinely needs. Everything else on
+its block list stops opening. Every few minutes the app takes a picture of
+your screens (and webcam, if one works) and asks an AI model whether the
+picture shows you working on that task. It says the answer out loud. If the AI
+gets it wrong, you can correct it with one click. Breaks, short supervised
+detours, and a mode for waiting on a coding agent are built in.
+
+### For engineers
+
+A phase-oriented wrapper (`main.py`) wires a locked session state machine
+(OFF/ON/BREAK) to three fixed-delay loops. The **enforcer** reconciles the
+desired website policy into one marker-fenced hosts-file section and requests
+termination of configured processes by exact name through psutil. The
+**productivity monitor** captures each mss-enumerated monitor plus camera
+index `0`, stitches 960-pixel-wide tiles into one JPEG, and sends the rolling
+same-context window of at most `PROGRESS_WINDOW_CAPTURES` images, oldest first,
+to the OpenAI Responses API as a Pydantic-schema structured output with
+`detail="original"`. A revisioned, immutable monitoring context is checked
+after capture and again atomically when the verdict is recorded, so access or
+session changes cannot leak stale verdicts. Accepted verdicts carry a UUID, an
+immutable model label, and a correctable effective label with JSONL audit
+events. Spoken feedback goes through one FIFO speech worker, and transition and
+correction messages wait until earlier session events are durable. The
+**agent watcher** makes low-detail single-capture calls that pause monitoring
+and open the website blocklist while a coding agent works. Details:
+[Architecture](docs/architecture.md).
+
+### Why it exists
+
+Lyngs et al. reviewed 367 digital self-control apps and browser extensions and
+organized their design features with a dual-systems model of self-regulation
+([CHI 2019, arXiv:1902.00157](https://arxiv.org/abs/1902.00157)). Blockers
+decide what may open, but a blocker cannot tell whether time on an allowed site
+serves the task. Screen-watching AI coaches judge the screen, but the ones
+checked below document no website or app blocking. Deep Work tests combining the two: block
+what the task does not need, then ask a vision model whether the visible work
+matches the task and, from the second capture on, whether it advanced.
+
+<img src="docs/assets/overview/x-card.png" alt="One-image summary: Deep Work blocks configured sites and apps, checks screen and webcam captures with a vision model, and speaks a correctable verdict. It also lists what works, what was missed, what is unmeasured, and the security limit.">
+
+One-image summary sized for an X/Twitter post. Every number in it is read from
+`.env.example` and the access catalog by
+[`scripts/walkthrough/overview.py`](scripts/walkthrough/overview.py).
+
+## What works and what doesn't
+
+There are no trained models, baselines, controls, ablations, or accuracy
+benchmarks in this repository. The evidence is a live API compatibility
+experiment, automated tests, and independent audits. The table states what each
+piece of evidence can and cannot support.
+
+| Claim | Evidence type | Outcome | Source |
+|---|---|---|---|
+| Productivity, agent-watch, and feedback-text requests accept the GPT-6 Luna request contracts (structured output, reasoning effort, `original` and `low` image detail) | Live API calls in one compatibility experiment (two logged runs, saved response objects) | ✅ Passed | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#live-results) |
+| The second rolling request contains the saved captures in chronological order with the comparison header | Inspection of the live request | ✅ Passed | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#live-results) |
+| The low-detail agent watcher notices a visibly busy coding agent | One manually inspected live capture | ❌ Missed: it reported idle | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#findings-and-limitations) |
+| OpenAI speech arrives promptly | Two live runs | ⚠️ Mixed: the smoke run's speech did not arrive within its wait; later responses took from under a second to almost two minutes | [GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#live-results) |
+| State machine, corrections, scheduler, storage, and dashboard contracts hold | Automated tests with fakes, temporary files, and Flask/Node test clients (no hardware, network, or admin) | ✅ Passing | [Fact-check baseline](reports/2026-12-06-independent-fact-check.md#automated-baseline-and-local-evidence-checks) · [Verification](#verification) |
+| Dashboard telemetry and copy match the code | Independent code and test audit | ⚠️ Bugs found, then fixed with regression tests | [Fact-check findings](reports/2026-12-06-independent-fact-check.md#findings-and-corrections) |
+| Productivity verdicts are correct | None: no labeled dataset exists | ❓ Not measured | [Report index](reports/README.md) |
+| Real hosts writes, process kills, devices, and DoH bypass behave as documented on a live machine | Not exercised by the audits | ❓ Not verified | [Verification limits](reports/2026-12-06-independent-fact-check.md#verification-limits) |
+
+In plain words: in the runs that were checked, the requests and plumbing
+worked, and the app's own rules are well covered by tests. Nobody has yet
+measured how often the model's productive or off-track call is right, so there
+is no "better or worse than a baseline" result to report. The
+[roadmap](#roadmap) describes the labeled evaluation that would answer it.
+
+<details>
+<summary>Poster-style overview (one image)</summary>
+
+<img src="docs/assets/overview/poster.png" alt="Conference-style poster: problem, six-step method, four dashboard examples, evidence table, limits and privacy, related tools, and next steps.">
+
+Laid out at the 14:9 landscape ratio of
+[NeurIPS 2026 main-conference posters](https://neurips.cc/Conferences/2026/PosterInstructions).
+</details>
+
+## How it differs from existing tools
+
+| Tool | Blocks websites | Blocks or kills desktop apps | AI judges the screen | Compares captures over time | Notes |
+|---|---|---|---|---|---|
+| [Cold Turkey Blocker](https://getcoldturkey.com/features/) | Yes | Yes | Not documented | Not documented | Pomodoro breaks and allowances |
+| [LeechBlock NG](https://www.proginosko.com/leechblock/) | Yes, by schedule or time limit | Not documented | Not documented | Not documented | Browser extension for Firefox, Chrome, Edge, and other Chromium browsers |
+| [ActivityWatch](https://activitywatch.net/) | Not documented | Not documented | Not documented | Not documented | Tracks active apps and window titles; data stays local; MPL-2.0 |
+| [ProctorAI](https://github.com/hex110/ProctorAI) | Not documented | Not documented | Yes: screenshots every few seconds to a multimodal model | Not documented | Takes over the screen to call out procrastination; macOS (Windows branch) |
+| [Nudge](https://github.com/felipap/nudge) | Not documented | Not documented | Yes: screenshots to OpenAI by default | Not documented | Sends a notification when distracted; macOS; GPL-3.0 |
+| **Deep Work** | Yes, explicit domains via the hosts file | Yes, exact-name process kills | Yes: screens plus webcam | Yes, up to `PROGRESS_WINDOW_CAPTURES` same-context captures | Correctable verdicts, temporary goal access, agentic mode; Windows 11 |
+
+"Not documented" means the tool's page linked in the first column did not
+state the capability when checked on 8 December 2026. Among the tools checked,
+the blockers document enforcement but no AI judgment of the screen, and the AI
+coaches document screen judgment but no blocking or multi-capture progress
+comparison. Deep Work combines enforcement with a rolling progress comparison,
+user-correctable verdicts, and context invalidation for access changes. This
+is a feature comparison from public pages, not a measured comparison of
+effectiveness.
+
+## Features
+
+- **Website and app enforcement:** explicit domains in one fenced hosts-file
+  section, exact-name process termination, and a group-based access catalog
+  with optional [saved presets](#optional-project-presets).
+- **Scoped access:** task groups for the whole session, one temporary
+  goal-access grant at a time, and timed away or social breaks with a daily
+  allowance ([user guide](docs/user-guide.md)).
+- **Rolling productivity checks:** capture one judges current alignment; later
+  captures compare task-relevant change against the stated topic and any active
+  goal.
+- **Spoken feedback:** the verdict reason on ordinary productive checks,
+  AI-written nudges and streak-milestone praise, and transition
+  acknowledgements, through OpenAI speech or offline pyttsx3. The dashboard
+  discloses that the voice is AI-generated.
+- **Verdict correction:** mark the latest verdict **Actually productive** or
+  **Actually off track**, or restore it; the model's original label and
+  explanation stay visible ([verdict corrections](docs/verdict-corrections.md)).
+- **Agentic mode:** a separate watcher pauses productivity monitoring and opens
+  the website blocklist while a coding agent is working.
+- **Dashboard and audit trail:** a loopback dashboard with live polling and a
+  JSON `/status` endpoint, uncut prompt and output logging, and local captures,
+  model responses, and JSONL session events.
+- **Safe ways to try it:** `--dry-hosts`, `--smoke`, `--open-browser`, a
+  self-elevating launcher, and registered shutdown cleanup.
+
+## Technologies
+
+Exact dependency versions are locked in [`uv.lock`](uv.lock); minimums are in
+[`pyproject.toml`](pyproject.toml).
+
+| Layer | Technology | Role in Deep Work |
+|---|---|---|
+| Runtime and environment | Python 3.13 with [uv](https://docs.astral.sh/uv/) | Interpreter, repository-local `.venv`, locked installs |
+| Dashboard | [Flask](https://flask.palletsprojects.com/en/stable/) on [Werkzeug](https://werkzeug.palletsprojects.com/en/stable/serving/) | Routes, templates, and the loopback development server |
+| Models | [OpenAI Python SDK](https://github.com/openai/openai-python): [Responses API](https://developers.openai.com/api/reference/resources/responses) with [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) (Pydantic schemas), [Speech API](https://developers.openai.com/api/docs/guides/text-to-speech) | Vision verdicts, feedback text, and speech; defaults to [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and `gpt-4o-mini-tts` |
+| Capture | [mss](https://python-mss.readthedocs.io/stable/api.html), [OpenCV](https://pypi.org/project/opencv-python/) (DirectShow camera `0`), [Pillow](https://pillow.readthedocs.io/en/stable/) | Monitor and webcam frames, resizing, labeled stitching, JPEG files |
+| Enforcement | Windows [hosts file](https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues#scenario-2-theres-an-entry-for-the-domain-name-in-the-hosts-file), [psutil](https://psutil.io/7.2/), `ctypes` `runas` elevation | Website blocking, process termination, UAC relaunch |
+| Offline speech | [pyttsx3](https://pypi.org/project/pyttsx3/) (Windows SAPI5); [`winsound`](https://docs.python.org/3/library/winsound.html) for OpenAI WAV playback | Local synthesis and playback |
+| Configuration | [python-dotenv](https://saurabh-kumar.com/python-dotenv/) | `.env` loading |
+| Tests | [pytest](https://docs.pytest.org/), Node.js [`node:test`](https://nodejs.org/api/test.html) | Python and dashboard JavaScript regressions |
+| Documentation tooling | [Playwright](https://playwright.dev/python/) with Microsoft Edge, [Mermaid on GitHub](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams), [ReportLab](https://docs.reportlab.com/) | README figures, diagrams, and report PDFs (not app dependencies) |
+
+## Architecture
+
+### Architecture and data flow
+
+```mermaid
+flowchart LR
+    User["User in browser"] --> UI["Flask dashboard<br/>127.0.0.1:UI_PORT"]
+
+    subgraph PC["Windows PC"]
+        Main["main.py<br/>startup and wiring"]
+        State["Locked session state"]
+        Scheduler["Three fixed-delay loops"]
+        Enforcer["Hosts reconciler<br/>and exact-name app killer"]
+        Productive["Productivity monitor"]
+        Agent["Agent watcher"]
+        Capture["Shared capture path<br/>mss + camera 0 + Pillow"]
+        Verdict["Accepted productivity verdict<br/>timeline + latest correction"]
+        AgentState["Busy/idle transition"]
+        Feedback["Durability-gated text feedback<br/>and FIFO speech"]
+        Local["logs/ and results/<br/>captures · LLM JSON · session JSONL · state"]
+    end
+
+    Main --> UI
+    Main --> Scheduler
+    UI --> State
+    State --> Enforcer
+    State --> Local
+    State -->|"gated transitions & corrections"| Feedback
+    Scheduler --> Enforcer
+    Scheduler --> Productive
+    Scheduler --> Agent
+    Productive --> Capture
+    Agent --> Capture
+    Productive -->|"save after post-capture context check"| Local
+    Agent -->|"save current JPEG"| Local
+    Productive -->|"1–N chronological JPEGs + task context"| PVision["OpenAI Responses API<br/>original-detail productivity vision"]
+    Agent -->|"one low-detail JPEG"| AVision["OpenAI Responses API<br/>agent activity"]
+    PVision -->|"usable verdict + matching context"| Verdict
+    PVision -->|"returned response, including refusal"| Local
+    AVision -->|"usable verdict"| AgentState
+    AVision -->|"returned response, including refusal"| Local
+    Verdict --> State
+    AgentState --> State
+    Verdict --> Local
+    AgentState --> Local
+    Verdict --> Feedback
+    AgentState --> Feedback
+    Feedback -->|"optional context prompt"| Text["OpenAI Responses API<br/>message generation"]
+    Text --> Local
+    Text --> Feedback
+    Feedback -->|"configured online voice"| Speech["OpenAI Speech API"]
+    Feedback -->|"offline alternative"| SAPI["pyttsx3 / Windows SAPI"]
+```
+
+All application modules are under `deepwork/`; `main.py` remains the
+phase-oriented composition wrapper. See [Architecture](docs/architecture.md)
+for module ownership, threads, locks, and transition details.
+
+### Session modes
+
+```mermaid
+stateDiagram-v2
+    [*] --> OFF: app starts
+    OFF --> ON: Start session
+    ON --> BREAK: Start break
+    BREAK --> ON: Stop break, expiry, or Start session
+    ON --> OFF: Disable
+    BREAK --> OFF: Disable
+    state ON {
+        [*] --> Monitoring
+        Monitoring --> AgentBusy: watcher reports the agent working
+        AgentBusy --> Monitoring: watcher reports idle, or agentic mode off
+    }
+```
+
+ON blocks configured sites and apps except allowed groups and runs the
+productivity monitor. In the agent-busy substate the website blocklist opens and
+monitoring pauses, while app killing continues. BREAK keeps blocking with
+task and break groups, suspends any goal grant, and pauses monitoring. Starting
+a new session from ON or BREAK replaces the current one. A break expires on the
+first enforcer tick at or after its end time. The full mode table is in
+[Using Deep Work](docs/user-guide.md#operating-model).
+
+### One productivity check
+
+```mermaid
+sequenceDiagram
+    participant Loop as Monitor loop
+    participant State as Session state
+    participant Cap as Capture (mss + camera 0)
+    participant Store as results/
+    participant Win as Rolling analyzer
+    participant AI as OpenAI Responses API
+    participant Voice as Speech queue
+    Loop->>State: monitoring active? read context snapshot
+    Note over Loop,Win: A changed context resets the rolling window first
+    Loop->>Cap: capture under the shared capture lock
+    Cap-->>Loop: labeled stitched composite
+    Loop->>State: same context after capture?
+    alt context changed during capture
+        Loop-->>Loop: context_changed, no file or API call
+    else context unchanged
+        Loop->>Store: save quality-80 JPEG
+        Loop->>Win: add to window (at most PROGRESS_WINDOW_CAPTURES)
+        Win->>AI: 1 to N JPEGs oldest first + topic, groups, goal
+        AI-->>Win: productive, reason, observed
+        Win->>Store: persist the returned response
+        Loop->>State: record verdict only if context still matches
+        alt accepted
+            Loop->>Store: append verdict event to session JSONL
+            Loop->>Voice: reason, or AI-written nudge or milestone text, if still uncorrected
+        else context changed during model work
+            Loop-->>Loop: context_changed, no verdict, event, or speech
+        end
+    end
+```
+
+The diagram is condensed from `Scheduler._monitor_tick()` in
+[`deepwork/scheduler.py`](deepwork/scheduler.py); the
+[full runtime flow](docs/architecture.md#full-runtime-flow) covers
+transition feedback and the agent watcher.
+
+## Animated tour
+
+<img src="docs/assets/overview/session-tour.gif" alt="Looping tour of the ten walkthrough scenes: start a session, two productive checks, progress, an off-track detour, a corrected verdict, temporary YouTube access, a social break, agentic mode, and ending the session.">
+
+The tour steps through the desktop screenshots of the walkthrough below. It is
+rebuilt from them by [`scripts/walkthrough/tour.py`](scripts/walkthrough/tour.py).
+
 ## A session from start to finish
 
 ### Start with the bug report
@@ -136,6 +420,24 @@ The dark dashboard views are cropped to the relevant controls. The parser
 example and fictional Discord exchange are staged work screens displayed
 beside them. [Reproduce the walkthrough images](docs/verification.md#regenerate-the-readme-walkthrough)
 
+### Inputs and outputs at a glance
+
+The walkthrough's verdicts are **scripted** to demonstrate the interface. They
+are not model outputs and say nothing about model accuracy. The "expected"
+column applies the [evaluation rules](docs/user-guide.md#productivity-evaluation-rules)
+to each staged screen, so the table shows what a correct and an incorrect
+verdict look like. Texts are quoted from
+[`scripts/walkthrough/__main__.py`](scripts/walkthrough/__main__.py).
+
+| Check | Input: what the screen showed | Output: verdict and explanation | Expected under the rules | Match |
+|---|---|---|---|---|
+| Productivity 1 | The test expects two fields from the record `"Rivera, Ana",42` | Productive: "Good start. The quoted-name check is open on the failing input." | Productive; capture one may praise engagement but not claim progress | ✅ |
+| Productivity 2 | The first check returned three fields; after the switch to `csv.reader` it returns two | Productive: "Nice fix. The quoted name now stays in one field and the same check passes." | Productive; progress is supported by visible chronological change | ✅ |
+| Productivity 3 | Discord is open to `#weekend-plans`; the messages discuss Saturday bowling | Off track: "The bowling conversation has drifted away from the importer bug." | Off track; an allowed group is permission, not evidence of work | ✅ |
+| Productivity 4 | RFC 4180 is open at the rule about fields containing commas | Off track: "The editor is out of view and I don't see work on the importer." | Productive; a clearly topic-relevant reference counts | ❌ The user corrects it to productive |
+| Watcher, busy | Scripted watcher result: coding agent working | Busy: website blocklist opens, monitoring pauses | Busy | ✅ |
+| Watcher, idle | Scripted watcher result: agent idle | Idle: website policy and monitoring return | Idle | ✅ |
+
 ## Methodology and runtime flow
 
 The operating loop is:
@@ -167,61 +469,35 @@ frames, or posture changes alone are not treated as progress. The full
 evaluation contract and its static-work cases are in
 [the user guide](docs/user-guide.md).
 
-### Architecture and data flow
+### What happens when you run it
 
-```mermaid
-flowchart LR
-    User["User in browser"] --> UI["Flask dashboard<br/>127.0.0.1:UI_PORT"]
+1. `main.py` parses `--smoke`, `--dry-hosts`, and `--open-browser`; `--help`
+   exits before the runtime is imported.
+2. A real-hosts dashboard run asks Windows for administrator approval (UAC)
+   and relaunches itself elevated. Smoke and `--dry-hosts` skip this.
+3. `.env` is loaded into an immutable configuration, and logging starts in the
+   terminal and in `logs/deepwork_YYYYMMDD_HHMMSS.log`. A missing API key stops
+   startup.
+4. The real hosts-file blocker or the dry-run blocker is selected.
+5. State, storage, one shared OpenAI client, the analyzers, the message and
+   speech workers, the scheduler, and the Flask app are built. Only allowance
+   usage and topic history are restored from `results/state.json`;
+   `projects.json` is read once.
+6. Shutdown cleanup is registered with `atexit`.
+7. `--smoke` runs one capture, analysis, and speech attempt, then exits.
+   Otherwise the three fixed-delay loops start, the dashboard binds
+   `127.0.0.1:UI_PORT`, and with `--open-browser` one tab opens after `/status`
+   answers.
+8. The app waits in OFF. **Start session** applies the hosts policy (only
+   logged with `--dry-hosts`); the enforcer repeats every `KILL_INTERVAL_S`, the monitor captures
+   `CAPTURE_INTERVAL_S` after each finished check, and an enabled agent watcher
+   polls every `AGENT_CHECK_INTERVAL_S`.
+9. **Disable** returns to OFF and requests hosts cleanup. **Ctrl+C** runs the
+   registered shutdown: OFF, final events, hosts cleanup, state save, and
+   bounded worker cleanup.
 
-    subgraph PC["Windows PC"]
-        Main["main.py<br/>startup and wiring"]
-        State["Locked session state"]
-        Scheduler["Three fixed-delay loops"]
-        Enforcer["Hosts reconciler<br/>and exact-name app killer"]
-        Productive["Productivity monitor"]
-        Agent["Agent watcher"]
-        Capture["Shared capture path<br/>mss + camera 0 + Pillow"]
-        Verdict["Accepted productivity verdict<br/>timeline + latest correction"]
-        AgentState["Busy/idle transition"]
-        Feedback["Durability-gated text feedback<br/>and FIFO speech"]
-        Local["logs/ and results/<br/>captures · LLM JSON · session JSONL · state"]
-    end
-
-    Main --> UI
-    Main --> Scheduler
-    UI --> State
-    State --> Enforcer
-    State --> Local
-    State -->|"gated transitions & corrections"| Feedback
-    Scheduler --> Enforcer
-    Scheduler --> Productive
-    Scheduler --> Agent
-    Productive --> Capture
-    Agent --> Capture
-    Productive -->|"save after post-capture context check"| Local
-    Agent -->|"save current JPEG"| Local
-    Productive -->|"1–N chronological JPEGs + task context"| PVision["OpenAI Responses API<br/>original-detail productivity vision"]
-    Agent -->|"one low-detail JPEG"| AVision["OpenAI Responses API<br/>agent activity"]
-    PVision -->|"usable verdict + matching context"| Verdict
-    PVision -->|"returned response, including refusal"| Local
-    AVision -->|"usable verdict"| AgentState
-    AVision -->|"returned response, including refusal"| Local
-    Verdict --> State
-    AgentState --> State
-    Verdict --> Local
-    AgentState --> Local
-    Verdict --> Feedback
-    AgentState --> Feedback
-    Feedback -->|"optional context prompt"| Text["OpenAI Responses API<br/>message generation"]
-    Text --> Local
-    Text --> Feedback
-    Feedback -->|"configured online voice"| Speech["OpenAI Speech API"]
-    Feedback -->|"offline alternative"| SAPI["pyttsx3 / Windows SAPI"]
-```
-
-All application modules are under `deepwork/`; `main.py` remains the
-phase-oriented composition wrapper. See [Architecture](docs/architecture.md)
-for module ownership, threads, locks, and transition details.
+The canonical sequence is
+[Wrapper phases and process lifecycle](docs/architecture.md#wrapper-phases-and-process-lifecycle).
 
 ## Install and set up
 
@@ -349,6 +625,9 @@ The committed `.env.example` is the copyable source of defaults:
 | `AGENT_CHECK_INTERVAL_S` | `60` | Fixed delay after each agent-watch tick, including an ineligible skipped tick |
 | `DAILY_SOCIAL_CAP_MIN` | `120` | Local-date social-break reservation cap |
 | `UI_PORT` | `5000` | Loopback dashboard port |
+
+A test (`tests/test_readme_contract.py`) fails if this table drifts from
+`.env.example`.
 
 `BATCH_SIZE` is accepted only as a compatibility fallback when
 `PROGRESS_WINDOW_CAPTURES` is absent. Numeric validation is sparse: use
@@ -482,6 +761,78 @@ the application and Python tests do not require it. See the
 [independent fact-check record](reports/2026-12-06-independent-fact-check.md)
 (and earlier records in the [experiment index](reports/README.md)) for evidence,
 corrections, sources, and remaining verification limits.
+
+With Microsoft Edge installed, one command rebuilds every README figure: the
+walkthrough screenshots, the X card and poster, and the animated tour. It uses
+a staged session, temporary storage, a dry hosts backend, and no OpenAI calls
+([details](docs/verification.md#regenerate-the-readme-walkthrough)):
+
+```powershell
+uv run --locked --with playwright==1.65.3 python -m scripts.walkthrough
+```
+
+## Roadmap
+
+These are open items drawn from documented limitations, not commitments.
+
+- [ ] **Measure verdict accuracy.** Build a consented, labeled set of capture
+  windows; report off-track precision and recall with confidence intervals
+  against simple baselines such as "always productive" and a window-title rule.
+  No accuracy has been measured yet ([report index](reports/README.md)).
+- [ ] **Migrate speech** before OpenAI removes `gpt-4o-mini-tts`. Its
+  documented replacement needs the Realtime API rather than `/v1/audio/speech`
+  ([deprecations](https://developers.openai.com/api/docs/deprecations)).
+- [ ] **Re-test the agent watcher at a higher image detail.** Low detail missed
+  a visibly busy agent ([GPT-6 Luna report](reports/2026-10-13-gpt-6-luna.md#findings-and-limitations)).
+- [ ] **Add a post-inference context check to the agent watcher.** A concurrent
+  mode or session change can currently publish a stale result
+  ([architecture](docs/architecture.md#full-runtime-flow)).
+- [ ] **Make hosts writes safer:** atomic replace, a backup, a cross-process
+  single-instance lock, and stale-fence detection at startup
+  ([troubleshooting](docs/troubleshooting.md#a-stale-hosts-block-remains-after-exit)).
+- [ ] **Validate configuration at the boundary**, including positive scheduler
+  delays and a strict `TTS_ENGINE` value ([configuration](#configuration)).
+- [ ] **Offer retention controls:** optional `store=False` for Responses calls,
+  plus local artifact pruning or encryption
+  ([privacy guide](docs/privacy-and-data.md)).
+- [ ] **Protect the loopback dashboard** with a CSRF token or local
+  authentication ([run notes](#run-and-use-the-app)).
+- [ ] **Add CI** that runs `uv lock --check`, `uv run pytest`, and the Node
+  dashboard tests. No `.github/workflows` are tracked yet.
+- [ ] **Declare `pydantic` as a direct dependency.** `deepwork/monitoring/analyzer.py`
+  imports it, but `pyproject.toml` currently gets it only through `openai`.
+- [ ] **Cover unlisted alternate domains** such as Substack author subdomains,
+  which explicit hosts entries miss ([troubleshooting](docs/troubleshooting.md#a-selected-blocked-site-still-opens)).
+
+## Glossary
+
+<details>
+<summary>Terms used in this README, in plain words and technical terms</summary>
+
+| Term | In plain words | Technical meaning |
+|---|---|---|
+| Hosts file | A Windows list that says which address a website name points to | `C:\Windows\System32\drivers\etc\hosts`; Deep Work writes blocked names to `127.0.0.1` and `::1` inside one marker-fenced section |
+| DNS flush | Making Windows forget cached website addresses | `ipconfig /flushdns` clears the resolver cache so new hosts entries apply |
+| DoH | A way some apps look up addresses that skips Windows' list | DNS over HTTPS; software with its own resolver may bypass the hosts file |
+| UAC | The Windows "allow this app to make changes?" prompt | User Account Control; the app relaunches itself with the `runas` verb to edit the hosts file |
+| Loopback | An address only your own computer can reach | `127.0.0.1`; the dashboard binds there and has no authentication |
+| CSRF | A trick where another web page sends requests to a local app | Cross-site request forgery; the dashboard has no CSRF defense, so keep it local |
+| Fixed-delay loop | "Wait, do the job, wait again" | Each scheduler interval starts after the previous tick finishes, not on a wall clock |
+| Rolling window | The last few screenshots, compared together | A bounded deque of at most `PROGRESS_WINDOW_CAPTURES` same-context captures sent oldest first |
+| Monitoring context | "What you are allowed to do right now" | An immutable, revisioned snapshot of topic, task groups, and goal grant; any change resets the window |
+| Responses API | OpenAI's service for sending text and images to a model | `client.responses.parse` / `create` in the OpenAI Python SDK |
+| Structured output | The model must answer in a fixed form | A Pydantic schema (`productive`, `reason`, `observed`) the response must parse into |
+| Image detail | How closely the model looks at a picture | The Responses `detail` setting: `original` for productivity, `low` for the agent watcher |
+| Reasoning effort | How long the model thinks before answering | A per-request setting (`medium` by default) for reasoning models |
+| Model label vs. effective label | What the AI said vs. what currently counts | `model_productive` is immutable; `productive` reflects your latest correction |
+| JSONL | A log file with one record per line | Append-only `results/sessions/YYYYMMDD.jsonl` events, retried on transient write failures |
+| FIFO | First in, first out | One speech worker plays queued utterances in order |
+| TTS / SAPI5 | The computer reading text aloud | OpenAI Speech API, or offline Windows Speech API voices through pyttsx3 |
+| `atexit` | Cleanup when the program closes normally | Python's shutdown hook; a hard kill or crash skips it |
+| Dry hosts | Practice mode for website blocking | `--dry-hosts` logs hosts changes instead of writing them; app killing, capture, and API calls still happen after Start |
+| Smoke test | One quick real run of the main path | `--smoke` performs one capture, analysis, and speech attempt and exits |
+
+</details>
 
 ## More documentation
 
