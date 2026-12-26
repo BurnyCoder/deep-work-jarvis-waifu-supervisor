@@ -15,15 +15,16 @@
       <button id="{{ prefix }}-check-all" type="button" class="secondary-button" hidden>Check all</button>
     {% endif %}
     <div class="access-choice-grid">
+      {# Same-name checkboxes submit one value per checked option. Keep this
+         comment server-side so the response doesn't repeat it for every group.
+         https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/checkbox #}
       {% for option in options %}
         <label class="access-choice"
                for="{{ prefix }}-access-{{ option.key }}">
-          <!-- Same-name checkboxes submit one value per checked option:
-               https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/checkbox -->
           <input id="{{ prefix }}-access-{{ option.key }}" type="checkbox"
                  name="allowed_groups" value="{{ option.key }}">
           <span class="access-choice-copy">
-            <span class="access-choice-label">{{ option.label }}</span>
+            <span class="access-choice-label" id="{{ prefix }}-label-{{ option.key }}">{{ option.label }}</span>
             <span class="access-capability"
                   data-allows-website="{{ option.allows_website | lower }}"
                   data-allows-app="{{ option.allows_app | lower }}">
@@ -82,6 +83,14 @@
         <div class="controls-grid">
           <section class="control-card control-card-wide" aria-labelledby="start-heading">
             <h3 id="start-heading">Start a focused session</h3>
+            <details class="feed-setup">
+              <summary id="feed-extension">Feed blocking requires the Chrome or Edge extension</summary>
+              <p>To block the GitHub and Hugging Face feeds, open <code>chrome://extensions</code>
+                or <code>edge://extensions</code>, turn on <strong>Developer mode</strong>,
+                choose <strong>Load unpacked</strong> and select this project's
+                <code>extension</code> folder. Reload this dashboard in that profile.</p>
+              <p>Wikipedia also uses the Windows hosts file. Check a group below to allow it.</p>
+            </details>
             <form method="post" action="/start" class="form-grid">
               <!-- Native datalist supplies the dependency-free topic history:
                    https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/datalist -->
@@ -435,7 +444,9 @@
                   <p class="operation-label">process targets</p>
                 </article>
               </div>
-              <p class="metric-note">Desired policy; dry-hosts only logs website changes. Actual website access is not verified.</p>
+              <p class="metric-note">Requested browser blocks<br><strong id="browser-blocks">—</strong></p>
+              <p class="metric-note">Actual website access is not verified.
+                Dry-hosts skips hosts writes. The extension still follows the session.</p>
             </section>
 
             <section class="panel" aria-labelledby="operations-heading">

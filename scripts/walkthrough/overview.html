@@ -65,7 +65,7 @@
   </header>
   <div class="body">
     <ol class="steps">
-      <li><b>Block</b>Configured sites go into the Windows hosts file, and named distraction apps are killed every {{ facts.kill_s }} s. Open any of {{ facts.groups }} access groups for the task or a short goal.</li>
+      <li><b>Block</b>Windows blocks domains, the extension blocks feeds, and Deep Work closes targeted apps every {{ facts.kill_s }} s. Allow any of {{ facts.groups }} groups for a task or short goal.</li>
       <li><b>Check</b>{{ facts.capture_min }} min after each check finishes, capture every monitor and the webcam. <code>{{ facts.model }}</code> compares up to {{ facts.window }} same-task captures, oldest first.</li>
       <li><b>Respond</b>A productive or off-track verdict with a reason, spoken aloud. You can correct the latest verdict; the model's original label is kept.</li>
     </ol>
@@ -98,7 +98,7 @@
         <h2>Method</h2>
         <div class="pipeline">
           <div><b>1 Define intent:</b> one task plus the access groups it needs</div>
-          <div><b>2 Enforce:</b> one fenced hosts-file section; exact-name app kills every {{ facts.kill_s }} s</div>
+          <div><b>2 Enforce</b> with hosts entries, browser feed rules and exact-name app kills every {{ facts.kill_s }} s</div>
           <div><b>3 Observe:</b> every monitor + webcam, 960 px tiles, one JPEG, {{ facts.capture_min }} min after the last check</div>
           <div><b>4 Evaluate:</b> <code>{{ facts.model }}</code> reads up to {{ facts.window }} same-context captures, oldest first, and returns a structured verdict</div>
           <div><b>5 Respond and audit:</b> speech, a JSONL event, and a correctable label</div>

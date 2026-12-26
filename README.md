@@ -7,6 +7,10 @@ ask OpenAI vision models whether the visible work matches the stated task, and
 speak feedback. A loopback-only Flask dashboard controls the session and shows
 the current policy, timers, scheduler health, and accepted verdict history.
 
+Wikipedia is on the default block list. The [Chrome or Edge extension](docs/user-guide.md#feed-blocking-in-chrome-and-edge)
+also blocks the GitHub and Hugging Face feeds while keeping repositories,
+models and datasets available. Each has its own access checkbox.
+
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/live-session-phone.png">
   <img src="docs/assets/walkthrough/live-session.png" alt="Live session is ON for the CSV importer. Monitoring is active and both completed checks are productive.">
@@ -49,8 +53,9 @@ detours, and a mode for waiting on a coding agent are built in.
 
 A phase-oriented wrapper (`main.py`) wires a locked session state machine
 (OFF/ON/BREAK) to three fixed-delay loops. The **enforcer** reconciles the
-desired website policy into one marker-fenced hosts-file section and requests
-termination of configured processes by exact name through psutil. The
+explicit hostnames into one marker-fenced hosts-file section and requests
+termination of configured processes by exact name through psutil. The browser
+extension reads a separate list of blocked groups from `/browser-policy`. The
 **productivity monitor** captures each mss-enumerated monitor plus camera
 index `0`, stitches 960-pixel-wide tiles into one JPEG, and sends the rolling
 same-context window of at most `PROGRESS_WINDOW_CAPTURES` images, oldest first,
@@ -112,7 +117,7 @@ Poster-style overview, laid out at the 14:9 landscape ratio of
 | [ActivityWatch](https://activitywatch.net/) | Not documented | Not documented | Not documented | Not documented | Tracks active apps and window titles; data stays local; MPL-2.0 |
 | [ProctorAI](https://github.com/hex110/ProctorAI) | Not documented | Not documented | Yes: screenshots every few seconds to a multimodal model | Not documented | Takes over the screen to call out procrastination; macOS (Windows branch) |
 | [Nudge](https://github.com/felipap/nudge) | Not documented | Not documented | Yes: screenshots to OpenAI by default | Not documented | Sends a notification when distracted; macOS; GPL-3.0 |
-| **Deep Work** | Yes, explicit domains via the hosts file | Yes, exact-name process kills | Yes: screens plus webcam | Yes, up to `PROGRESS_WINDOW_CAPTURES` same-context captures | Correctable verdicts, temporary goal access, agentic mode; Windows 11 |
+| **Deep Work** | Explicit domains via hosts, feed paths and Wikipedia via extension | Yes, exact-name process kills | Yes: screens plus webcam | Yes, up to `PROGRESS_WINDOW_CAPTURES` same-context captures | Correctable verdicts, temporary goal access, agentic mode; Windows 11 |
 
 "Not documented" means the tool's page linked in the first column did not
 state the capability when checked on 8 December 2026. Among the tools checked,
@@ -126,7 +131,7 @@ effectiveness.
 ## Features
 
 - **Website and app enforcement:** explicit domains in one fenced hosts-file
-  section, exact-name process termination, and a group-based access catalog
+  section, browser feed controls, exact-name process termination, and a group-based access catalog
   with optional [saved presets](#optional-project-presets).
 - **Scoped access:** task groups for the whole session, one temporary
   goal-access grant at a time, and timed away or social breaks with a daily
@@ -161,6 +166,7 @@ Exact dependency versions are locked in [`uv.lock`](uv.lock); minimums are in
 | Models | [OpenAI Python SDK](https://github.com/openai/openai-python): [Responses API](https://developers.openai.com/api/reference/resources/responses) with [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs) (Pydantic schemas), [Speech API](https://developers.openai.com/api/docs/guides/text-to-speech) | Vision verdicts, feedback text, and speech; defaults to [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and `gpt-4o-mini-tts` |
 | Capture | [mss](https://python-mss.readthedocs.io/stable/api.html), [OpenCV](https://pypi.org/project/opencv-python/) (DirectShow camera `0`), [Pillow](https://pillow.readthedocs.io/en/stable/) | Monitor and webcam frames, resizing, labeled stitching, JPEG files |
 | Enforcement | Windows [hosts file](https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues#scenario-2-theres-an-entry-for-the-domain-name-in-the-hosts-file), [psutil](https://psutil.io/7.2/), `ctypes` `runas` elevation | Website blocking, process termination, UAC relaunch |
+| [Browser extension](extension/manifest.json) | Manifest V3 [session rules](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest#method-updateSessionRules) and [content scripts](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts) | Block selected page requests and pause matching open tabs in the installed profile |
 | Offline speech | [pyttsx3](https://pypi.org/project/pyttsx3/) (Windows SAPI5); [`winsound`](https://docs.python.org/3/library/winsound.html) for OpenAI WAV playback | Local synthesis and playback |
 | Configuration | [python-dotenv](https://saurabh-kumar.com/python-dotenv/) | `.env` loading |
 | Tests | [pytest](https://docs.pytest.org/), Node.js [`node:test`](https://nodejs.org/api/test.html) | Python and dashboard JavaScript regressions |
@@ -191,6 +197,7 @@ flowchart LR
     Main --> UI
     Main --> Scheduler
     UI --> State
+    State -->|"/browser-policy"| Companion["Chrome or Edge extension<br/>feeds and Wikipedia"]
     State --> Enforcer
     State --> Local
     State -->|"gated transitions & corrections"| Feedback
@@ -389,7 +396,7 @@ The counts describe the configured policy.
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/walkthrough/agent-watcher-phone.png">
-  <img src="docs/assets/walkthrough/agent-watcher.png" alt="Busy and idle watcher views show the web policy opening and returning, monitoring pausing and resuming, and the same app target count.">
+  <img src="docs/assets/walkthrough/agent-watcher.png" alt="The busy watcher pauses monitoring and opens websites. Idle restores monitoring, Wikipedia and both feed blocks. App targets stay the same.">
 </picture>
 
 ### End the session
@@ -432,8 +439,8 @@ The operating loop is:
 
 1. **Define intent:** enter one concrete work topic and explicitly allow only
    the website/app groups required for it.
-2. **Enforce policy:** reconcile the desired website policy into one fenced
-   hosts-file section and repeatedly kill unallowed configured app processes.
+2. **Enforce policy.** Apply the hosts list, publish the browser rules and
+   repeatedly kill unallowed configured app processes.
 3. **Observe:** after the scheduler's fixed wait, capture each monitor enumerated by mss
    plus one frame from camera index `0` when that read succeeds; resize, label,
    vertically stitch, and save the new composite as a JPEG.
@@ -502,6 +509,8 @@ The canonical sequence is
   billing for the configured models. ChatGPT subscriptions and API billing are
   [managed separately](https://help.openai.com/en/articles/9039756).
 - Administrator approval only for real hosts-file enforcement.
+- For feed blocking, load the [extension folder](extension) once per profile
+  and open the dashboard there. Follow the [Chrome and Edge setup steps](docs/user-guide.md#feed-blocking-in-chrome-and-edge).
 - A webcam is optional: an unsuccessful read omits its panel. Audio is optional
   for enforcement, although speech failures are logged.
 
@@ -553,7 +562,7 @@ Choose a command with its side effects in mind:
 
 | Command | What it runs | Important side effects |
 |---|---|---|
-| `uv run python main.py --dry-hosts --open-browser` | Dashboard and all scheduler loops; opens one browser tab after readiness | No UAC or hosts writes, **but after Start it can kill apps, capture/upload images, call APIs, write artifacts, and speak** |
+| `uv run python main.py --dry-hosts --open-browser` | Dashboard and all scheduler loops; opens one browser tab after readiness | No UAC or hosts writes. **After Start it can block pages through the extension, kill apps, capture/upload images, call APIs, write artifacts and speak.** |
 | `uv run python main.py --dry-hosts` | Same dry-hosts application; open the logged URL yourself | Same non-host side effects as above |
 | `uv run python main.py --smoke` | One direct `smoke test` capture → productivity analysis → possible speech attempt | Uses real capture/OpenAI/audio and writes artifacts; no HTTP server, scheduler threads, hosts writes, app killing, agent watch, start event, or good-luck message |
 | `uv run python main.py` | Full dashboard and enforcement | Requests UAC; after Start, writes the hosts file, kills configured apps, captures/uploads, calls APIs, stores, and speaks |
@@ -570,10 +579,12 @@ temporary goal grant can run at a time, for 1–240 minutes or until session end
 Task access stays active during both away and social breaks. A genuine change
 to the latest verdict adds a correction event and queues an acknowledgement.
 
-The canonical access catalog contains 14 groups:
+The [access catalog](docs/user-guide.md#access-groups) contains 17 groups.
 
 - **Web only:** Reddit, YouTube, X / Twitter, Hacker News, LinkedIn, Bluesky,
-  Substack, Facebook, LessWrong, EA Forum, and 4chan.
+  Substack, Facebook, LessWrong, EA Forum, 4chan and Wikipedia.
+- **Web via extension** includes the Hugging Face feed and GitHub feed.
+  The extension also covers Wikipedia subdomains beyond the hosts list.
 - **Web + app:** Discord opens its configured domains and spares
   `discord.exe`.
 - **App only:** Telegram and Steam spare their configured exact process names.
@@ -589,7 +600,8 @@ verdict corrections, and known input limitations.
 The dashboard waits three seconds after each status request finishes before
 polling again while visible; slow requests extend that interval. It keeps the
 last good view through temporary failures. Domain counts describe desired
-policy, including in dry-hosts mode, rather than measured network blocking.
+hosts policy, including in dry-hosts mode. Requested browser blocks appear
+separately. Neither display verifies actual network access.
 
 ## Configuration
 
@@ -671,6 +683,9 @@ gitignored; never force-add them.
 
 ## Data, privacy, and cost
 
+- The [extension](docs/privacy-and-data.md#browser-extension) checks page
+  addresses locally. It requests only the blocked group keys from Deep Work.
+  Screenshots taken by the separate productivity monitor can still include tabs.
 - A productivity request uploads the current rolling set of one through
   `PROGRESS_WINDOW_CAPTURES` stitched JPEGs. Each can include every monitor and
   camera index `0`, plus the complete topic, permanent access groups, and any
@@ -740,9 +755,11 @@ interactive `--dry-hosts` run exercises the UI and loops without hosts writes.
 Use the bounded, side-effect-labeled checks in
 [Verification](docs/verification.md).
 
-Dashboard JavaScript regressions also use Node.js's built-in
-[test runner](https://nodejs.org/api/test.html):
-`node --test tests/dashboard.test.cjs`. [Node.js](https://nodejs.org/en/download)
+Run `node --test tests/dashboard.test.cjs tests/browser-extension.test.cjs`
+for dashboard and extension regressions with the built-in Node.js
+[test runner](https://nodejs.org/api/test.html).
+The [Chromium verification](docs/verification.md#browser-extension) runs in a disposable profile.
+[Node.js](https://nodejs.org/en/download)
 22 or later is a test-only prerequisite (Node.js 20 reached EOL in April 2026;
 see [Node.js previous releases](https://nodejs.org/en/about/previous-releases));
 the application and Python tests do not require it. See the
@@ -814,7 +831,7 @@ These are open items drawn from documented limitations, not commitments.
 | FIFO | First in, first out | One speech worker plays queued utterances in order |
 | TTS / SAPI5 | The computer reading text aloud | OpenAI Speech API, or offline Windows Speech API voices through pyttsx3 |
 | `atexit` | Cleanup when the program closes normally | Python's shutdown hook; a hard kill or crash skips it |
-| Dry hosts | Practice mode for website blocking | `--dry-hosts` logs hosts changes instead of writing them; app killing, capture, and API calls still happen after Start |
+| Dry hosts | Skips edits to the Windows hosts file | `--dry-hosts` logs hosts changes. Extension blocking, app killing, capture and API calls remain active after Start |
 | Smoke test | One quick real run of the main path | `--smoke` performs one capture, analysis, and speech attempt and exits |
 
 </details>

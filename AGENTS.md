@@ -3,6 +3,7 @@
 ## Product and source of truth
 
 This Windows 11 productivity-enforcement app combines explicit hosts entries,
+browser extension rules for feed pages and Wikipedia,
 exact-name process killing, rolling OpenAI screen/webcam evaluation, spoken
 feedback, session modes/exceptions, a loopback dashboard, and local storage.
 
@@ -27,7 +28,8 @@ uv sync --locked                   # reproduce the checked-in lockfile
 uv sync                            # update after an intentional dependency edit
 uv lock --check                    # verify lockfile/project metadata consistency
 uv run pytest                      # hardware/network/admin-free automated suite
-node --test tests/dashboard.test.cjs  # JS regressions; Node.js 22+ test-only
+node --test tests/dashboard.test.cjs tests/browser-extension.test.cjs  # Node.js 22+
+uv run --locked --with playwright==1.65.3 python -m scripts.verify_extension  # disposable Chromium
 uv run python main.py --help       # CLI surface
 uv run python main.py --dry-hosts  # UI + scheduler; no UAC/hosts writes
 uv run python main.py --dry-hosts --open-browser  # readiness-gated browser; dry hosts
@@ -36,7 +38,8 @@ uv run python main.py              # UAC + real hosts enforcement + UI
 ```
 
 Unit tests need no admin, API, capture, or audio; `--smoke` uses the last three.
-After Start, `--dry-hosts` still kills apps, captures, calls APIs, stores, and speaks.
+After Start, `--dry-hosts` still applies extension rules, kills apps, captures,
+calls APIs, stores, and speaks.
 `--smoke` directly attempts one productivity monitor tick with topic
 `smoke test`: it starts no HTTP server or scheduler-loop threads, runs no
 enforcer/app-killer/agent-watch tick, and emits no `session_start`/good-luck
@@ -189,11 +192,19 @@ narrow owning page and link to it; do not copy its detailed contract into
   work; a transition during save/model work can leave a capture/exchange locally
   and at OpenAI but must produce `context_changed` with no verdict state, event,
   or speech.
-- The canonical access catalog has 14 ordered groups: `reddit`, `youtube`,
+- The canonical access catalog has 17 ordered groups, starting with `reddit`, `youtube`,
   `twitter`, `discord`, `hackernews`, `linkedin`, `bluesky`, `substack`,
-  `facebook`, `lesswrong`, `eaforum`, `4chan`, `telegram`, and `steam`.
+  `facebook`, `lesswrong`, `eaforum`, `4chan`, `wikipedia`, `huggingface_feed`,
+  `github_feed`, `telegram`, and `steam`.
   Discord grants both its configured websites and desktop app from one choice;
   Telegram and Steam are app-only; every other group is website-only.
+- Keep feed paths out of hosts. GitHub repositories and Hugging Face models
+  and datasets must remain accessible. Wikipedia has explicit hosts entries
+  and a browser subdomain rule. Both web backends use the same permissions,
+  including agent-busy and BREAK semantics. Feed-only changes never rewrite
+  hosts. The extension requests only the no-store `/browser-policy` group
+  list and matches URLs locally. Keep navigation and open-page filters
+  together in `extension/rules.js`. See [verification](docs/verification.md#browser-extension).
 - Start, goal-access, and break forms share one repeated `allowed_groups`
   checkbox contract. Strictly normalize and allowlist all values before state,
   events, prompts, speech, hosts, or process mutation, and reject either legacy

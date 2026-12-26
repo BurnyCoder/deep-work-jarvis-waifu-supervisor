@@ -26,6 +26,29 @@ CONFIRMATION_PHRASE = "I will not stop cool deepwork session"
 # https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues
 HOSTS_PATH = r"C:\Windows\System32\drivers\etc\hosts"
 
+# Hosts files have no wildcard for Wikipedia's many editions. Keep an offline
+# snapshot of the subdomain labels linked from Wikimedia's list (including
+# historical aliases). Use the actual host spellings, not ISO language codes.
+# https://meta.wikimedia.org/wiki/List_of_Wikipedias (2026-12-26)
+_WIKIPEDIA_SUBDOMAINS = """
+aa ab ace ady af ak als alt am ami an ang ann anp ar arc ary arz as ast atj av avk awa
+ay az azb ba ban bar bat-smg bbc bcl bdr be be-tarask bew bg bh bi bjn blk bm bn bo bol
+bpy br bs btm bug bxr ca cbk-zam cdo ce ceb ch cho chr chy ckb co cr crh cs csb cu cv
+cy da dag de dga din diq dsb dtp dty dv dz ee el eml en eo es et eu ext fa fat ff fi
+fiu-vro fj fo fon fr frp frr fur fy ga gag gan gcr gd gl glk gn gom gor got gpe gsw gu
+guc gur guw gv ha hak haw he hi hif ho hr hsb ht hu hy hyw hz ia iba id ie ig igl ii ik
+ilo inh io is isv it iu ja jam jbo jv ka kaa kab kai kaj kbd kbp kcg kg kge ki kj kk kl
+km kn knc ko koi kr krc ks ksh ku kus kv kw ky la lad lb lbe lez lfn lg li lij lld lmo
+ln lo lrc lt ltg lv mad mag mai map-bms mdf mg mh mhr mi min mk ml mn mni mnw mo mos mr
+mrj ms mt mus mwl my myv mzn na nah nap nds nds-nl ne new ng nia nl nn no nostalgia nov
+nqo nr nrf nrm nso nup nv ny oc olo om or os pa pag pam pap pcd pcm pdc pfl pi pih pl
+pms pnb pnt ppl ps pt pwn qu rki rm rmy rn ro roa-rup roa-tara rsk ru rue rw sa sah sat
+sc scn sco sd se sg sh shi shn si simple sk skr sl sm smn sn so sq sr srn ss st stq su
+sv sw syl szl szy ta tay tcy tdd te ten test test2 tet tg th ti tig tk tl tly tn to tok
+tpi tr trv ts tt tum tw ty tyv udm ug uk ur uz ve vec vep vi vls vo wa war wo wuu xal
+xh xmf yi yo za zea zgh zh zh-classical zh-min-nan zh-yue zu
+""".split()
+
 # Site groups: human-readable name -> explicit domain variants.
 # These are explicit hostname mappings, not a complete inventory of each service.
 # System-resolver behavior: https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues
@@ -45,7 +68,17 @@ SITE_DOMAINS: dict[str, list[str]] = {
     "lesswrong": ["lesswrong.com", "greaterwrong.com"],
     "eaforum": ["forum.effectivealtruism.org"],
     "4chan": ["4chan.org", "boards.4chan.org", "4channel.org", "boards.4channel.org"],
+    # Include links in the older mobile format even when they redirect.
+    "wikipedia": [
+        "wikipedia.org", "m.wikipedia.org",
+        *(f"{code}.{suffix}" for code in _WIKIPEDIA_SUBDOMAINS
+          for suffix in ("wikipedia.org", "m.wikipedia.org")),
+    ],
 }
+
+# The browser can match paths and arbitrary Wikipedia editions. Never put
+# github.com or huggingface.co in SITE_DOMAINS, which would also block work.
+BROWSER_GROUPS = ("wikipedia", "huggingface_feed", "github_feed")
 
 # App groups: human name -> process executable names psutil will match
 # case-insensitively. Including Steam's web helper is an explicit local policy;

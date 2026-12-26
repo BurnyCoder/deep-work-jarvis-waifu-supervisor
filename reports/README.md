@@ -32,3 +32,8 @@ dependencies. Each PDF sits beside its Markdown source, carries Libor Burian
 as author, and uses linked, wrapped paragraphs and tables. Rendering does not
 load `.env` or private runtime artifacts. Inspect every rendered page after a
 source change; a successful build alone does not verify layout.
+
+## Engineering reviews
+
+- [Feed and Wikipedia blocking](reviews/feed-blocking.md) covers permission
+  boundaries, browser verification and limits of the hosts-file check.

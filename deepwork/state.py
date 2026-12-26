@@ -18,6 +18,7 @@ from uuid import UUID, uuid4
 # Config owns the domain/app tables; state only computes "effective" views.
 from deepwork.config import (
     APP_PROCESSES,
+    BROWSER_GROUPS,
     CONFIRMATION_PHRASE,
     SITE_DOMAINS,
     all_blocked_domains,
@@ -772,7 +773,7 @@ class SessionState:
             return True
 
     def _allowed_group_keys(self) -> set[str]:
-        """Return the scope-aware union used by both enforcement backends."""
+        """Return the scope-aware union used by all enforcement backends."""
 
         # Task/preset permissions remain active during focused work and breaks.
         allowed = set(self.work_allowed_groups)
@@ -809,13 +810,27 @@ class SessionState:
         with self._lock:
             return access_app_keys(self.work_allowed_groups)
 
+    def _web_unrestricted(self) -> bool:
+        """Both web backends open in OFF and during sanctioned agent waiting."""
+
+        # Caller holds the state lock. BREAK suspends the watcher exemption.
+        return self.mode is Mode.OFF or (
+            self.mode is Mode.ON and self.agentic_mode and self.agent_busy
+        )
+
+    def blocked_browser_groups(self) -> tuple[str, ...]:
+        """Return only the group keys the installed browser companion needs."""
+
+        with self._lock:
+            if self._web_unrestricted():
+                return ()
+            allowed = self._allowed_group_keys()
+            return tuple(key for key in BROWSER_GROUPS if key not in allowed)
+
     def effective_blocklist(self) -> tuple[str, ...]:
         # Full blocklist minus every domain variant of the allowed site keys.
         with self._lock:
-            # Agentic mode + agent working = sanctioned waiting time: the
-            # website blocklist opens. A later idle verdict requests the normal
-            # blocklist, retaining any active task/goal website permissions.
-            if self.mode is Mode.ON and self.agentic_mode and self.agent_busy:
+            if self._web_unrestricted():
                 return ()
             freed = {d for key in access_site_keys(self._allowed_group_keys())
                      for d in expand_www(SITE_DOMAINS.get(key, []))}
@@ -1301,6 +1316,7 @@ class SessionState:
                 "break": break_payload,
                 "goal_access": goal_access_payload,
                 "enforcement": {
+                    "blocked_browser_groups": list(self.blocked_browser_groups()),
                     "hosts_active": bool(blocked_domains),
                     "blocked_domain_count": len(blocked_domains),
                     "app_killer_active": bool(target_processes),

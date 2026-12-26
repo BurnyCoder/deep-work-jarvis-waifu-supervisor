@@ -12,7 +12,7 @@ not a harmless simulation after a session starts.
 | `uv run python main.py --help` | CLI parsing/import boundary | Configuration, UAC, app wiring, hardware, API, server, or enforcement |
 | `uv run pytest` | Fake/injected state, policy, storage, scheduler, Flask, startup, and adapter contracts using temporary paths | Real Windows hosts permissions, Defender, physical capture devices, network/model behavior, browser integration, or audible playback |
 | `uv run python main.py --smoke` | One real screen/webcam composite, persistence, one first-capture productivity request, accepted verdict path, and queued speech | Flask, readiness/browser opening, scheduler-loop cadence, real hosts writes, app killing, agent watching, or rolling comparison from capture two |
-| `uv run python main.py --dry-hosts` | Full dashboard and scheduler with hosts apply/clear replaced by logging | Real hosts-file writes, DNS cache behavior, UAC, or website blocking |
+| `uv run python main.py --dry-hosts` | Full dashboard and scheduler with hosts apply/clear replaced by logging. A connected extension still enforces browser rules | Real hosts-file writes, DNS cache behavior, UAC, or hosts-based blocking |
 | `uv run python main.py` | Full local runtime, including UAC, hosts enforcement, app killing, capture/API/TTS, and UI | Behavior on every Windows/device/network/model combination; inspect evidence rather than calling one run flawless |
 | `Start Deep Work.bat` | Launcher elevation and readiness-gated browser flow | Any behavior not reached after the dashboard loads |
 
@@ -29,7 +29,7 @@ From a fresh clone on Windows:
 uv sync --locked
 uv lock --check
 uv run pytest
-node --test tests/dashboard.test.cjs
+node --test tests/dashboard.test.cjs tests/browser-extension.test.cjs
 uv run python main.py --help
 ~~~
 
@@ -51,6 +51,29 @@ The full pytest suite should make no administrator, OpenAI, hardware, browser,
 or audio request. It injects collaborators or uses temporary files around
 those boundaries. A failure must be investigated rather than papered over by
 running only a narrower selection.
+
+## Browser extension
+
+The [isolated check](../scripts/verify_extension.py) loads the unpacked
+extension in [Playwright Chromium](https://playwright.dev/python/docs/chrome-extensions)
+with a temporary profile. Use the first command once if the matching browser
+is missing.
+
+```powershell
+uv run --locked --with playwright==1.65.3 playwright install chromium
+uv run --locked --with playwright==1.65.3 python -m scripts.verify_extension
+```
+
+The test uses the real Flask forms on an ephemeral port with temporary
+storage, dry hosts and no scheduler, OpenAI or speech worker. It checks
+Chromium's rule matches for both allowed and blocked URLs, direct navigation
+failures, an already-open synthetic feed, in-page navigation, a temporary
+grant, Disable and policy-server shutdown. It makes no assertions about
+signed-in page content or a user's installed profile.
+
+For a profile check, follow the [installation steps](user-guide.md#feed-blocking-in-chrome-and-edge).
+Confirm the connected message in OFF before starting a session. If running
+the real app after Start, observe the safety precautions below.
 
 ## Documentation-only reconciliation
 
@@ -125,6 +148,7 @@ handoff.
 | Flask routes and status contract | `uv run pytest tests/test_webui.py` |
 | Shared picker and safe rendering | `uv run pytest tests/test_unified_picker_ui.py` |
 | Dashboard state and polling behavior | `node --test tests/dashboard.test.cjs` |
+| Feed and Wikipedia filters, pairing and cleanup | `node --test tests/browser-extension.test.cjs` |
 | Startup, CLI, launcher, and browser readiness | `uv run pytest tests/test_main.py tests/test_launcher.py tests/test_webui_server.py` |
 | Logging, returned refusals, and artifacts | `uv run pytest tests/test_logging_setup.py tests/test_llm_output.py tests/test_storage.py` |
 
@@ -341,9 +365,10 @@ Restore normal `.env` values after the check.
 Use `--dry-hosts` for state/UI behavior, while remembering that app enforcement
 and capture/API/TTS remain real after Start.
 
-1. Confirm Start, temporary goal access, and Break render the same 14 ordered
-   group choices: one Discord **Web + App** choice, Telegram and Steam **App**,
-   and 11 **Web** choices.
+1. Confirm Start, temporary goal access and Break render the same 17 ordered
+   choices. Discord has **Web + App**, Telegram and Steam have **App**, and
+   the GitHub and Hugging Face feeds have **Web via extension**. Wikipedia
+   and the remaining website choices have **Web**.
 2. Start a session with one-off `discord` and `telegram` access. If a
    `projects.json` preset is being tested, choose it too.
 3. Inspect `/status`. `work_access.selected_groups` should show the one-off

@@ -125,6 +125,25 @@ exchange files are not available from dashboard routes.
 
 ## Website enforcement
 
+### Feed blocking
+
+Check **Requested browser blocks** in the dashboard. If a feed appears
+there and still opens, check the [profile setup](user-guide.md#feed-blocking-in-chrome-and-edge).
+The GitHub and Hugging Face domains should never appear in the Deep Work
+hosts section. Other profiles and browsers without the extension remain
+unaffected by the feed rules.
+
+Open the printed dashboard address again after changing `UI_PORT`. After
+updating the extension files, select **Reload** on the extension card and
+refresh the dashboard and any previously open target tabs. A browser block
+page needs a retry after access returns.
+
+While connected the extension checks again after about three seconds.
+A failed policy fetch releases its rules. An [alarm](https://developer.chrome.com/docs/extensions/reference/api/alarms)
+requests a retry every half minute, subject to browser scheduling. Loading
+the dashboard triggers an immediate check. If Wikipedia remains blocked
+after the extension releases it, check the Windows hosts section below.
+
 ### A selected blocked site still opens
 
 Check in this order:
