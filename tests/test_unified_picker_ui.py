@@ -51,7 +51,7 @@ def _form_body(html: str, action: str) -> str:
     return match.group(1)
 
 
-def test_all_access_forms_render_the_same_accessible_fourteen_choice_picker():
+def test_all_access_forms_render_the_same_accessible_group_picker():
     """Every scope uses one semantic, repeated-value access-group control."""
 
     html = _render_dashboard()
@@ -76,6 +76,9 @@ def test_all_access_forms_render_the_same_accessible_fourteen_choice_picker():
         assert len(ids) == len(ACCESS_OPTIONS) and len(set(ids)) == len(ids)
         assert all(f'for="{control_id}"' in form for control_id in ids)
         assert form.count('value="discord"') == 1
+        for key in ("wikipedia", "huggingface_feed", "github_feed"):
+            assert form.count(f'value="{key}"') == 1
+        assert form.count("Web via extension") == 2
         assert form.count('class="access-capability"') == len(ACCESS_OPTIONS)
         assert "Web + App" in form and "App" in form and "Web" in form
 

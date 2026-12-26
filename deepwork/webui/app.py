@@ -627,6 +627,15 @@ def create_app(
         goal_feedback.wake()
         return redirect("/")
 
+    @app.get("/browser-policy")
+    def browser_policy():
+        """Expose only the current browser rules, without topics or history."""
+
+        # No client-supplied URLs, cross-origin page access or policy mutation.
+        response = jsonify(blocked_browser_groups=state.blocked_browser_groups())
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.get("/status")
     def status():
         # Polled by index.html's JS every few seconds; also handy for curl.

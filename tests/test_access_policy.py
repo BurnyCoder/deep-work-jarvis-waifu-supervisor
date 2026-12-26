@@ -30,11 +30,30 @@ def test_access_options_cover_config_union_in_stable_policy_order():
     # a stable public contract: https://docs.python.org/3/library/stdtypes.html#dict
     assert tuple(option.key for option in options) == (
         *SITE_DOMAINS,
+        "huggingface_feed",
+        "github_feed",
         "telegram",
         "steam",
     )
-    assert len(options) == 14
-    assert {option.key for option in options} == set(SITE_DOMAINS) | set(APP_PROCESSES)
+    assert len(options) == 17
+    assert {option.key for option in options} == (
+        set(SITE_DOMAINS) | set(APP_PROCESSES) | {"github_feed", "huggingface_feed"}
+    )
+
+
+def test_feed_grants_are_website_only_and_do_not_create_whole_site_permissions():
+    """Keep feeds distinct in presets, analyzer context and event projections."""
+
+    groups = resolve_work_allowed_groups(
+        [" GITHUB_FEED ", "wikipedia"], "Hub", {"Hub": ["huggingface_feed"]},
+    )
+    assert groups == ("wikipedia", "huggingface_feed", "github_feed")
+    assert access_labels(groups) == ("Wikipedia", "Hugging Face feed", "GitHub feed")
+    assert access_site_keys(groups) == groups
+    assert access_app_keys(groups) == ()
+    for invalid in ("github", "huggingface", "github.com/feed"):
+        with pytest.raises(ValueError, match="Unknown access group"):
+            normalize_access_keys([invalid])
 
 
 def test_access_options_describe_website_app_and_combined_capabilities():
@@ -115,7 +134,7 @@ def test_access_site_and_app_keys_derive_capabilities_from_one_selection():
 
 
 def test_project_and_one_off_groups_are_combined_without_duplicates():
-    """Saved presets and one-off choices use the same 14-key policy."""
+    """Saved presets and one-off choices use the same access policy."""
 
     presets = {"ml-research": ("twitter", "telegram", "youtube")}
     assert resolve_work_allowed_groups(

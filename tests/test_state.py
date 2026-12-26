@@ -755,6 +755,7 @@ def test_status_snapshot_is_consistent_and_reports_live_enforcement():
         "allowed_apps": [],
     }
     assert off["enforcement"] == {
+        "blocked_browser_groups": [],
         "hosts_active": False,
         "blocked_domain_count": 0,
         "app_killer_active": False,

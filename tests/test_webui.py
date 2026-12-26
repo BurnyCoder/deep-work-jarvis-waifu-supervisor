@@ -340,6 +340,63 @@ def test_goal_and_break_routes_expand_one_discord_group_to_web_and_app(ui):
     assert event["allowed_apps"] == ["discord"]
 
 
+def test_browser_policy_follows_scope_changes_without_disclosing_session_data(ui):
+    """The extension consumes the same web permissions, including watcher changes."""
+
+    client, state, blocker, _ = ui
+
+    def check_policy(*expected):
+        response = client.get("/browser-policy")
+        assert response.status_code == 200 and response.headers["Cache-Control"] == "no-store"
+        assert response.get_json() == {"blocked_browser_groups": list(expected)}
+        status = client.get("/status").get_json()
+        assert status["enforcement"]["blocked_browser_groups"] == list(expected)
+        return status
+
+    check_policy()
+    assert client.post("/start", data={"topic": "private topic", "agentic": "on"}).status_code == 302
+    check_policy("wikipedia", "huggingface_feed", "github_feed")
+    assert "cs.wikipedia.org" in blocker.applied[-1]
+    assert client.post("/goal-access", data={
+        "goal": "Find a release", "duration_mode": "session_end", "allowed_groups": "github_feed",
+    }).status_code == 302
+    goal = check_policy("wikipedia", "huggingface_feed")["goal_access"]
+    assert goal["allowed_sites"] == ["github_feed"] and goal["allowed_apps"] == []
+    assert session_events(client)[-1]["allowed_group_labels"] == ["GitHub feed"]
+    assert client.post("/break", data={
+        "purpose": "Read posts", "minutes": "5", "kind": "social_media",
+        "allowed_groups": "huggingface_feed",
+    }).status_code == 302
+    during = check_policy("wikipedia", "github_feed")
+    assert during["goal_access"]["suspended"]
+    assert during["break"]["allowed_sites"] == ["huggingface_feed"]
+    assert client.post("/break/stop").status_code == 302
+    check_policy("wikipedia", "huggingface_feed")
+    assert len(blocker.applied) == 1  # Feed-only transitions never flush DNS.
+
+    state.set_agent_busy(True)
+    check_policy()
+    state.set_agent_busy(False)
+    check_policy("wikipedia", "huggingface_feed")
+    assert client.post("/disable", data={"phrase": CONFIRMATION_PHRASE}).status_code == 302
+    check_policy()
+
+
+def test_wikipedia_and_feed_preset_open_only_the_requested_targets(ui):
+    """A permanent Wikipedia exception releases all editions in both backends."""
+
+    client, state, blocker, _ = ui
+    state.project_allowlists["Hub"] = ["huggingface_feed"]
+    assert client.post("/start", data={
+        "topic": "Study", "allowed_groups": "wikipedia", "project": "Hub",
+    }).status_code == 302
+    assert "reddit.com" in blocker.applied[-1]
+    assert not any(d.endswith("wikipedia.org") for d in blocker.applied[-1])
+    assert state.monitoring_context().permanent_groups == ("wikipedia", "huggingface_feed")
+    assert client.get("/browser-policy").get_json() == {"blocked_browser_groups": ["github_feed"]}
+    assert session_events(client)[-1]["allowed_sites"] == ["wikipedia", "huggingface_feed"]
+
+
 def test_app_only_routes_do_not_rewrite_or_depend_on_hosts(tmp_path):
     """Telegram and Steam permissions must succeed without a hosts write."""
 

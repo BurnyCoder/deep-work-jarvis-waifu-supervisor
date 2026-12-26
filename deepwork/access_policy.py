@@ -11,7 +11,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from deepwork.config import APP_PROCESSES, SITE_DOMAINS
+from deepwork.config import APP_PROCESSES, BROWSER_GROUPS, SITE_DOMAINS
 
 # Module-level logging lets project-preset loading appear in both the terminal
 # and timestamped run log configured by deepwork.logging_setup.
@@ -32,17 +32,19 @@ _ACCESS_LABELS: dict[str, str] = {
     "lesswrong": "LessWrong",
     "eaforum": "EA Forum",
     "4chan": "4chan",
+    "wikipedia": "Wikipedia",
+    "huggingface_feed": "Hugging Face feed",
+    "github_feed": "GitHub feed",
     "telegram": "Telegram",
     "steam": "Steam",
 }
 
-# SITE_DOMAINS order remains the public picker order, while dict.fromkeys adds
-# only app-only keys afterward and removes Discord's duplicate appearance.
+# Hosts, browser and app policy can overlap. Keep the first occurrence of
+# each group so Wikipedia and Discord each get just one checkbox.
 # Python guarantees dictionary insertion order:
 # https://docs.python.org/3/library/stdtypes.html#dict
-_ACCESS_KEYS: tuple[str, ...] = tuple(
-    dict.fromkeys((*SITE_DOMAINS, *APP_PROCESSES)),
-)
+_WEB_KEYS = tuple(dict.fromkeys((*SITE_DOMAINS, *BROWSER_GROUPS)))
+_ACCESS_KEYS = tuple(dict.fromkeys((*_WEB_KEYS, *APP_PROCESSES)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,9 +66,9 @@ class AccessOption:
         # Discord is the sole dual-capability option in the current config.
         if self.allows_website and self.allows_app:
             return "Web + App"
-        # A SITE_DOMAINS-only key grants hosts-policy access.
+        # A path-specific choice needs the browser companion to take effect.
         if self.allows_website:
-            return "Web"
+            return "Web" if self.key in SITE_DOMAINS else "Web via extension"
         # Every remaining option comes from APP_PROCESSES and grants app access.
         return "App"
 
@@ -82,7 +84,7 @@ def _validate_access_catalog() -> None:
         missing = sorted(configured - labeled)
         stale = sorted(labeled - configured)
         raise RuntimeError(
-            "Access labels must exactly match SITE_DOMAINS and APP_PROCESSES; "
+            "Access labels must exactly match the configured web and app groups; "
             f"missing={missing!r}, stale={stale!r}.",
         )
 
@@ -96,7 +98,7 @@ _ACCESS_OPTIONS: tuple[AccessOption, ...] = tuple(
     AccessOption(
         key=key,
         label=_ACCESS_LABELS[key],
-        allows_website=key in SITE_DOMAINS,
+        allows_website=key in _WEB_KEYS,
         allows_app=key in APP_PROCESSES,
     )
     for key in _ACCESS_KEYS
@@ -149,11 +151,11 @@ def access_labels(values: Iterable[str]) -> tuple[str, ...]:
 def access_site_keys(values: Iterable[str]) -> tuple[str, ...]:
     """Return selected groups that permit a configured website."""
 
-    # Filtering normalized keys preserves the SITE_DOMAINS/catalog order.
+    # Includes feed permissions even though they never touch the hosts file.
     return tuple(
         key
         for key in normalize_access_keys(values)
-        if key in SITE_DOMAINS
+        if key in _WEB_KEYS
     )
 
 
@@ -211,7 +213,7 @@ def _validate_project_allowlists(data: object) -> dict[str, tuple[str, ...]]:
         # Distinct JSON keys must not collapse onto one trimmed selector name.
         if name in validated:
             raise ValueError(f"Duplicate project preset after trimming: {name}")
-        # The same 14-key allowlist validates website and app-only selections.
+        # The same allowlist validates website and app-only selections.
         validated[name] = normalize_access_keys(raw_groups)
     return validated
 

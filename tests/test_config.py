@@ -62,7 +62,7 @@ def test_legacy_batch_size_still_configures_progress_window():
 
 
 def test_blocklist_covers_required_sites_and_variants():
-    # The spec's 12 site groups must all be present, including known
+    # The hosts-backed site groups must all be present, including known
     # subdomain/alias variants that a hosts file needs listed explicitly
     # (explicit hosts mappings: https://learn.microsoft.com/en-us/troubleshoot/windows-client/networking/troubleshoot-dns-client-resolution-issues)
     domains = set(load_config({"OPENAI_API_KEY": "k"}).blocked_domains)
@@ -79,8 +79,16 @@ def test_blocklist_covers_required_sites_and_variants():
         "lesswrong.com", "greaterwrong.com",
         "forum.effectivealtruism.org",
         "4chan.org", "boards.4chan.org", "4channel.org",
+        "wikipedia.org", "www.wikipedia.org", "m.wikipedia.org",
+        "en.wikipedia.org", "cs.wikipedia.org", "simple.wikipedia.org",
+        "en.m.wikipedia.org", "cs.m.wikipedia.org", "zh-min-nan.wikipedia.org",
     ]:
         assert required in domains, f"missing {required}"
+
+    # A hostname entry for either feed would also disable real work and downloads.
+    for domain in domains:
+        assert "/" not in domain and "*" not in domain
+        assert not domain.endswith(("github.com", "huggingface.co", "wikimedia.org"))
 
 
 def test_site_groups_map_names_to_domains():
