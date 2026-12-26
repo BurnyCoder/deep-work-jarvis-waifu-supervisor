@@ -86,6 +86,16 @@ def test_all_access_forms_render_the_same_accessible_group_picker():
     assert 'name="allowed_apps"' not in html
 
 
+def test_feed_blocking_has_setup_and_connection_copy_even_without_the_extension():
+    """Make the profile requirement visible before the first session."""
+
+    html = _render_dashboard()
+    assert 'id="feed-extension"' in html
+    assert "chrome://extensions" in html and "edge://extensions" in html
+    assert "Load unpacked" in html and 'id="browser-blocks"' in html
+    assert 'id="task-label-huggingface_feed">Hugging Face feed<' in html
+
+
 def test_only_the_task_picker_offers_check_all_above_its_options():
     """The bulk action belongs to the task fieldset and cannot submit Start."""
 

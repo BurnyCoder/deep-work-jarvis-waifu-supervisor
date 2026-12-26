@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Deep Work Feed Blocker",
+  "description": "Follow the local Deep Work dashboard's GitHub feed, Hugging Face feed and Wikipedia permissions.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["alarms", "storage", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "*://github.com/*", "*://www.github.com/*",
+    "*://huggingface.co/*", "*://www.huggingface.co/*",
+    "*://*.wikipedia.org/*"
+  ],
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*"],
+      "js": ["dashboard.js"]
+    },
+    {
+      "matches": [
+        "*://github.com/*", "*://www.github.com/*",
+        "*://huggingface.co/*", "*://www.huggingface.co/*",
+        "*://*.wikipedia.org/*"
+      ],
+      "css": ["guard.css"],
+      "js": ["rules.js", "guard.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

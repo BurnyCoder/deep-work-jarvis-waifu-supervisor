@@ -367,6 +367,11 @@
       accessDetail,
     );
     const enforcement = status.enforcement || {};
+    // Reuse the server-rendered labels. Feed URLs never enter the DNS count.
+    const browserBlocks = (enforcement.blocked_browser_groups || []).map(
+      (key) => byId(`task-label-${key}`)?.textContent || key,
+    );
+    setText("browser-blocks", browserBlocks.join(", ") || "None");
     setText(
       "blocked-domains",
       enforcement.reconciliation_pending

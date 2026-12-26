@@ -784,6 +784,22 @@ progress::-moz-progress-bar {
   grid-column: 1 / -1;
 }
 
+/* Keep the one-time setup visible until this profile has paired with Flask. */
+.feed-setup {
+  color: var(--muted);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+
+.feed-setup summary {
+  color: var(--warning);
+  font-weight: 650;
+}
+
+.feed-setup summary[data-connected="true"] {
+  color: var(--accent);
+}
+
 .access-choice-field {
   display: grid;
   gap: 0.65rem;
@@ -839,6 +855,7 @@ progress::-moz-progress-bar {
    readable without forcing the checkbox outside its card. */
 .access-choice-copy {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem;

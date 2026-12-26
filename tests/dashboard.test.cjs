@@ -150,6 +150,17 @@ test("normal task access describes enabled monitoring", async () => {
   assert.match(ui.get("project-detail").textContent, /monitoring is enabled/);
 });
 
+test("browser policy uses picker labels separately from the hosts count", async () => {
+  const ui = dashboard();
+  ui.get("task-label-github_feed").textContent = "GitHub feed";
+  await ui.respond(status({ enforcement: { blocked_browser_groups: ["github_feed"] } }));
+  assert.equal(ui.get("browser-blocks").textContent, "GitHub feed");
+  assert.equal(ui.get("blocked-domains").textContent, "Off");
+  ui.poll();
+  await ui.respond(status({ mode: "off", enforcement: { blocked_browser_groups: [] } }));
+  assert.equal(ui.get("browser-blocks").textContent, "None");
+});
+
 test("Check all fills a partial task selection and allows later edits", async () => {
   const ui = dashboard();
   const button = ui.get("task-check-all");

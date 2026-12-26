@@ -1,0 +1,16 @@
+/* Keep the underlying page and any unsaved edits intact but out of view. */
+dialog#deep-work-paused:modal {
+  box-sizing: border-box;
+  width: min(28rem, 90vw);
+  margin: auto;
+  padding: 2rem;
+  border: 1px solid #2b3443;
+  border-radius: 1rem;
+  background: #11151c;
+  color: #f3f6fb;
+  font: 500 1.125rem/1.6 system-ui, sans-serif;
+}
+
+dialog#deep-work-paused::backdrop {
+  background: #0a0c10;
+}
