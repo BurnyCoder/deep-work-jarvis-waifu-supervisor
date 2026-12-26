@@ -1,6 +1,7 @@
 # Tests for deepwork/webui/app.py using Flask's built-in test client —
 # https://flask.palletsprojects.com/en/stable/testing/
 
+import gzip
 import json
 import threading
 import time
@@ -169,6 +170,23 @@ def test_index_renders_current_agent_watcher_setting(ui, enabled):
     # Limit the check to the actual checkbox tag rather than unrelated copy.
     checkbox = html.split('id="agentic-enabled"', 1)[1].split(">", 1)[0]
     assert ("checked" in checkbox) is enabled
+
+
+def test_dashboard_compresses_all_three_access_pickers_only_when_accepted(ui):
+    """Keep the form page small on loopback without changing its HTML or JSON APIs."""
+
+    client, *_ = ui
+    plain = client.get("/")
+    headers = {"Accept-Encoding": "gzip, deflate"}
+    encoded = client.get("/", headers=headers)
+    assert "Accept-Encoding" in plain.vary and "Accept-Encoding" in encoded.vary
+    assert encoded.headers["Content-Encoding"] == "gzip"
+    assert len(encoded.data) < len(plain.data)
+    assert gzip.decompress(encoded.data) == plain.data
+    assert plain.data.count(b'value="github_feed"') == 3
+    assert "Content-Encoding" not in plain.headers
+    assert "Content-Encoding" not in client.get("/", headers={"Accept-Encoding": "gzip;q=0"}).headers
+    assert "Content-Encoding" not in client.get("/browser-policy", headers=headers).headers
 
 
 def test_dashboard_labels_desired_policy_and_conditional_monitoring(ui):

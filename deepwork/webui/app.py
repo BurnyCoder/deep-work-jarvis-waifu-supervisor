@@ -4,6 +4,7 @@
 # can build an app around fakes:
 # https://flask.palletsprojects.com/en/stable/patterns/appfactories/
 
+import gzip
 import logging
 from datetime import datetime
 from uuid import UUID
@@ -188,7 +189,7 @@ def create_app(
             }
             for name in sorted(state.project_allowlists)
         ]
-        return render_template(
+        html = render_template(
             "index.html",
             topics=state.previous_topics,
             mode=snapshot["mode"],
@@ -197,6 +198,16 @@ def create_app(
             access_options=access_options(),
             goal_access_active=snapshot["goal_access"] is not None,
         )
+        # All three pickers share a lot of markup. Keep dashboard loads small
+        # on Windows loopback, where larger responses can reset mid-transfer.
+        # https://werkzeug.palletsprojects.com/en/stable/datastructures/#werkzeug.datastructures.Accept.best_match
+        # https://docs.python.org/3/library/gzip.html#gzip.compress
+        response = app.make_response(html)
+        response.vary.add("Accept-Encoding")
+        if request.accept_encodings.best_match(["gzip", "identity"]) == "gzip":
+            response.data = gzip.compress(response.get_data(), mtime=0)
+            response.headers["Content-Encoding"] = "gzip"
+        return response
 
     @app.post("/start")
     def start():

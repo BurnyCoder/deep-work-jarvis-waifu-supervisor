@@ -15,11 +15,12 @@
       <button id="{{ prefix }}-check-all" type="button" class="secondary-button" hidden>Check all</button>
     {% endif %}
     <div class="access-choice-grid">
+      {# Same-name checkboxes submit one value per checked option. Keep this
+         comment server-side so the response doesn't repeat it for every group.
+         https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/checkbox #}
       {% for option in options %}
         <label class="access-choice"
                for="{{ prefix }}-access-{{ option.key }}">
-          <!-- Same-name checkboxes submit one value per checked option:
-               https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/checkbox -->
           <input id="{{ prefix }}-access-{{ option.key }}" type="checkbox"
                  name="allowed_groups" value="{{ option.key }}">
           <span class="access-choice-copy">
