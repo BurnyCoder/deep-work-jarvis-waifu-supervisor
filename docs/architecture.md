@@ -40,6 +40,7 @@ flowchart LR
     Capture --> Vision["vision analysis"]
     Vision --> OpenAI["OpenAI Responses API"]
     State --> Policy["hosts and process policy"]
+    State -->|"/browser-policy"| Extension["browser extension<br/>feeds and Wikipedia"]
     State --> Status["/status snapshot"]
     UI --> Events["session JSONL"]
     Enforcer --> Events
@@ -74,7 +75,7 @@ through the dry-run blocker and saves reloadable state.
    [`atexit`](https://docs.python.org/3/library/atexit.html) machinery.
 7. Run either the direct smoke tick or the long-lived scheduler and dashboard.
 
-| Invocation shape | Blocker | Scheduler loops | HTTP server | Browser work |
+| Invocation shape | Hosts blocker | Scheduler loops | HTTP server | Automatic tab launch |
 |---|---|---:|---:|---:|
 | `--smoke` | dry-run | no | no | no, even with `--open-browser` |
 | `--dry-hosts` | dry-run | yes | yes | only with `--open-browser` |
@@ -161,6 +162,8 @@ flowchart TD
     subgraph Enforcement["Enforcement backends"]
         State -->|"effective blocklist"| Reconcile
         Reconcile -->|"apply or clear"| Hosts["HostsBlocker or DryRunBlocker"]
+        State -->|"blocked browser groups"| Policy["GET /browser-policy"]
+        Policy -->|"loopback poll"| Extension["Chrome or Edge session rules<br/>and open-page guard"]
         State -->|"effective process targets"| Killer["exact-name psutil kill sweep"]
         Enforcer --> Killer
         Reconcile -->|"successful matching revision"| Gates
@@ -210,7 +213,8 @@ moves; other documents should link here instead of maintaining another copy.
 |---|---|
 | `main.py` | Arguments, elevation, configuration/logging, blocker selection, collaborator wiring, cleanup registration, and smoke-versus-server selection |
 | `deepwork/config.py` | Frozen `.env`-derived `Config`, hardcoded site/app policy tables, hostname expansion, and sparse numeric parsing |
-| `deepwork/access_policy.py` | Immutable 14-group catalog, labels/capabilities, strict normalization, site/app projection, `projects.json` loading, and task/preset union |
+| `deepwork/access_policy.py` | Immutable catalog across hosts, browser and app groups, labels/capabilities, strict normalization, site/app projection, `projects.json` loading, and task/preset union |
+| [`extension/`](../extension) | Manifest V3 permissions, dashboard pairing, local filters, session rule updates and a modal for open pages |
 | `deepwork/logging_setup.py` | Whole-second-named UTF-8 file logging plus real-time terminal logging |
 | `deepwork/state.py` | Locked modes, terminal shutdown, grants, breaks, allowance, agent state, monitoring revisions, retryable policy reconciliation, corrected verdict accounting, feedback gates, and status snapshots |
 | `deepwork/storage.py` | Quality-80 capture JPEGs, text/vision exchange JSON, retryable ordered session JSONL, and persisted allowance/topic state |
@@ -227,7 +231,7 @@ moves; other documents should link here instead of maintaining another copy.
 | `deepwork/feedback/goal_access.py` | Policy/event-durability gates and the independent FIFO transition-message worker; the historical filename also covers non-goal transitions |
 | `deepwork/feedback/messages.py` | Context-grounded good-luck, nudge, milestone, break, goal-access, verdict-correction, and agent-transition prompts |
 | `deepwork/feedback/tts.py` | [OpenAI Speech API](https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create) temporary-WAV ([`winsound`](https://docs.python.org/3/library/winsound.html)) or per-utterance [pyttsx3](https://pypi.org/project/pyttsx3/) adapters behind one FIFO daemon worker |
-| `deepwork/webui/app.py` | [Flask](https://flask.palletsprojects.com/en/stable/patterns/appfactories/) factory plus session, access, break, agent, latest-verdict correction, and disable routes |
+| `deepwork/webui/app.py` | [Flask](https://flask.palletsprojects.com/en/stable/patterns/appfactories/) factory plus session, access, browser policy, break, agent, latest-verdict correction, and disable routes |
 | `deepwork/webui/status.py` | Composition of locked state and scheduler snapshots |
 | `deepwork/webui/server.py` | Threaded loopback [Werkzeug](https://werkzeug.palletsprojects.com/en/stable/serving/) binding, readiness polling, optional one-tab browser opening, and server cleanup |
 | `deepwork/webui/templates/` and `deepwork/webui/static/` | Dashboard rendering, shared access picker, safe text insertion, native form actions, and non-overlapping status polling |
@@ -334,9 +338,9 @@ append, preventing a correction from overtaking its originating event.
 `SessionState` owns desired policy. Each monitoring/policy transition routed
 through `_mark_policy_changed()` compares the prior and new hosts-policy
 signatures, increments the monitoring revision, and marks hosts enforcement
-dirty only if the concrete `apply(domains)` or `clear()` operation changed. An
-app-only permission change still resets monitoring context and process targets,
-but does not rewrite an identical hosts section or flush DNS.
+dirty only if the concrete `apply(domains)` or `clear()` operation changed.
+App-only and feed-only changes still reset monitoring context. They leave an
+identical hosts section and DNS cache alone.
 
 `reconcile_enforcement()` holds the state lock while it computes and publishes
 the latest desired hosts action. This serialization prevents an older writer
@@ -346,11 +350,20 @@ requires reconciliation returns 503 after committing the state change, while
 the next enforcer tick keeps retrying.
 `/status.enforcement.reconciliation_pending` exposes that desired/applied gap.
 
-The hosts backend and process backend are related but distinct:
+All three backends share the session's active permissions.
 
 - `HostsBlocker` directly replaces its marker-fenced section with the current
   explicit domain tuple, or removes the section for OFF. `DryRunBlocker` keeps
   the same interface and logs instead of writing.
+- `SessionState.blocked_browser_groups()` uses the same lock, active scopes
+  and agent-busy exemption. The [worker](../extension/worker.js) serializes
+  requests to `GET /browser-policy` and atomically replaces
+  [session rules](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest#method-updateSessionRules)
+  for top-level HTTP(S) navigation. The [guard](../extension/guard.js) applies the
+  same filters to pages already loaded or changed through the
+  [Navigation API](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/currententrychange_event).
+  The worker drops its rules when the policy request fails. Neither the hosts
+  dirty bit nor transition speech waits for a browser acknowledgement.
 - The enforcer derives exact executable targets from the same canonical access
   groups on every active tick and asks `psutil` to kill matching processes.
   This sweep is not represented by the hosts dirty bit. Agent-busy mode empties
@@ -420,7 +433,8 @@ external API boundaries, retention, and cleanup responsibilities are defined in
 separate locked `RuntimeStatus` snapshot. It returns JSON-safe copies and
 [`Cache-Control: no-store`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control). The state side includes session/mode information,
 effective task access, break and grant state, verdict history, monitoring
-eligibility, and **desired** enforcement counts plus the reconciliation flag.
+eligibility, **desired** enforcement counts, requested browser groups and the
+hosts reconciliation flag.
 The runtime side includes the three loop records described above. The browser
 matches a monitor runtime result to the effective latest verdict by immutable
 `verdict_id`, so a correction changes the displayed label without inventing a

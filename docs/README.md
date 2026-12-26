@@ -10,7 +10,7 @@ places.
 
 | Guide | What it owns |
 |---|---|
-| [User guide](user-guide.md) | Day-to-day session controls, modes, access groups and presets, temporary goal access, breaks, agentic mode, the dashboard, and `/status` |
+| [User guide](user-guide.md) | Day-to-day controls, modes, [feed extension setup](user-guide.md#feed-blocking-in-chrome-and-edge), access groups and presets, temporary goal access, breaks, agentic mode, the dashboard, and `/status` |
 | [Architecture](architecture.md) | Components, runtime data flow, scheduler loops, locking, policy reconciliation, monitoring contexts, feedback queues, and persistence boundaries |
 | [Privacy and data](privacy-and-data.md) | What is captured or uploaded, OpenAI requests and retention considerations, local artifacts, speech backends, cleanup, and cost drivers |
 | [Troubleshooting](troubleshooting.md) | UAC, hosts cleanup, DNS and browser behavior, port conflicts, startup failures, state recovery, and known operational limitations |

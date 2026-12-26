@@ -14,7 +14,7 @@ a timed break temporarily moves it to BREAK; Disable returns it to OFF.
 | Mode | Website policy | Distraction-app policy | Productivity monitoring |
 |---|---|---|---|
 | OFF | A transition from an active mode requests removal of the managed hosts section; startup, Disable while already OFF, and shutdown without leaving OFF do not scrub a stale section | Kill sweeps do no work | Paused |
-| ON | Configured domains are blocked except those allowed by active scopes | Configured exact-name processes are killed except those allowed by active scopes | Active, unless agentic mode has classified the agent as working |
+| ON | Hosts and installed browser rules apply except for allowed groups. Agent-busy waiting opens all website groups | Configured exact-name processes are killed except those allowed by active scopes | Active, unless agentic mode has classified the agent as working |
 | BREAK | Blocking remains active with task/preset and break access; goal-only access is suspended | Killing remains active with the same scope rules | Paused |
 
 The dashboard reports desired policy. If
@@ -109,15 +109,15 @@ process restart.
 
 ## Access groups
 
-Start, temporary goal access, and breaks use the same ordered catalog. A Web
-group omits its configured hostnames from the managed hosts blocklist. An App
-group spares its configured exact process names from the kill sweep. Discord is
-the only group that does both.
+Start, temporary goal access, and breaks use the same ordered catalog.
+**Leave a group unchecked to block it.** Checking a Web group releases its
+hosts or browser rules. Checking an App group spares its configured process
+names from the kill sweep. Discord is the only group that does both.
 
 For each configured apex hostname, the policy also generates a `www.` variant.
-There is no wildcard matching, so an unlisted alternate hostname is outside the
-policy. In particular, the Substack group does not cover arbitrary author
-subdomains.
+The hosts file only covers listed names. For example, Substack author
+subdomains remain outside that list. The [browser extension](#feed-blocking-in-chrome-and-edge)
+can match paths and Wikipedia subdomains.
 
 | Key | Dashboard label | Capability | Configured targets |
 |---|---|---|---|
@@ -133,6 +133,9 @@ subdomains.
 | `lesswrong` | LessWrong | Web | `lesswrong.com`, `greaterwrong.com` |
 | `eaforum` | EA Forum | Web | `forum.effectivealtruism.org` |
 | `4chan` | 4chan | Web | `4chan.org`, `boards.4chan.org`, `4channel.org`, `boards.4channel.org` |
+| `wikipedia` | Wikipedia | Web | `wikipedia.org`, `www`, `m`, [listed editions](../deepwork/config.py) and their mobile variants via hosts. The extension covers the entire `wikipedia.org` domain |
+| `huggingface_feed` | Hugging Face feed | Web via extension | `huggingface.co/`, `/feed` and `/posts` |
+| `github_feed` | GitHub feed | Web via extension | `github.com/feed`, `/dashboard-feed` and `/dashboard/feed` |
 | `telegram` | Telegram | App | `telegram.exe` |
 | `steam` | Steam | App | `steam.exe`, `steamwebhelper.exe` |
 
@@ -152,6 +155,45 @@ Hosts-file blocking is an explicit Windows resolver policy, not a guarantee
 that every browser or application will honor it. See
 [Troubleshooting](troubleshooting.md) for DNS, browser, and manual-cleanup
 caveats.
+
+## Feed blocking in Chrome and Edge
+
+The [Windows hosts file](https://support.microsoft.com/en-us/windows/experience/how-to-reset-the-hosts-file-back-to-the-default)
+maps whole hostnames. The two feeds share hostnames with repositories and
+models, so they require the [Deep Work Feed Blocker](../extension) extension.
+Install once in each browser profile where you want these rules.
+
+1. Open [Chrome's extension manager](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)
+   at `chrome://extensions` or [Edge's](https://learn.microsoft.com/microsoft-edge/extensions/getting-started/extension-sideloading)
+   at `edge://extensions`.
+2. Enable **Developer mode**, choose **Load unpacked** and select the
+   `extension` folder containing `manifest.json`. Keep that folder in place.
+3. Run Deep Work and open its printed `http://127.0.0.1` address, including
+   the port, in the same profile. Look for **Feed blocker connected in this
+   browser profile**. Reload any target tabs that predate installation.
+4. Start a session with both feeds unchecked. After the rules arrive, a new
+   feed navigation gets a browser block page. An already-loaded matching tab
+   shows a temporary cover. To allow one feed, use that specific group in a
+   task, preset, goal or break. Retry a blocked navigation after granting
+   access. The cover on an open page lifts automatically.
+
+The [GitHub Feed tab](https://github.com/orgs/community/discussions/208952)
+and [older feed route](https://github.blog/changelog/2025-09-04-the-dashboard-feed-page-gets-a-refreshed-faster-experience/)
+are separate from the work dashboard. GitHub Home, issues, pull requests
+and repositories stay available. Hugging Face puts its [Home and Following
+feeds](https://huggingface.co/changelog/new-home-feed) on the homepage, so
+the entire root page is blocked even when signed out. The [Posts listing](https://huggingface.co/posts)
+is covered too. Direct model, dataset, Space, paper and documentation pages
+remain available. The [rules](../extension/rules.js) accept `www`, a trailing
+slash, query strings and fragments. They apply to top-level pages only.
+
+Wikipedia has one checkbox for both backends. Hosts entries use a local
+snapshot of [Wikimedia's list](https://meta.wikimedia.org/wiki/List_of_Wikipedias).
+The extension also covers new editions. Wikimedia Commons stays available.
+**The extension enforces all three choices even with `--dry-hosts`.**
+Closing only the dashboard tab leaves the extension connected to the app.
+Disable or stop Deep Work to release the rules. See [troubleshooting](troubleshooting.md#feed-blocking)
+for timing, updates and recovery.
 
 ## Saved project presets
 
@@ -318,7 +360,7 @@ The page shows:
 - newest-first accepted verdict history, with the model reason and expandable
   visual observation;
 - current break, agent state, and task/preset access;
-- desired blocked-domain and process-target counts;
+- desired blocked-domain and process-target counts plus the requested browser groups;
 - goal-access state and countdown; and
 - the phase, cadence, last result, and latest error for the monitor, enforcer,
   and agent-watch loops.
@@ -353,6 +395,8 @@ labels plus derived site/app arrays. `work_access.selected_groups` contains only
 the one-off Start choices, while `work_access.allowed_groups` includes the
 selected preset. `goal_access.suspended` identifies BREAK suspension, and
 `enforcement.reconciliation_pending` identifies an unapplied hosts update.
+`enforcement.blocked_browser_groups` lists the requested extension rules.
+The extension reads this list alone from `GET /browser-policy`.
 
 The dashboard does not serve saved captures or prompt/exchange files. It is a
 loopback development server without authentication or CSRF protection, so do

@@ -18,6 +18,7 @@ from .tour import build_tour
 ASSETS = Path(__file__).resolve().parents[2] / "docs" / "assets" / "walkthrough"
 LATEST = ".verdict-card[data-latest=true]"
 AGENT_ROW = ".condition-list > div:has(#agent-state)"
+WEB_POLICY = (AGENT_ROW, ".enforcement-grid", "p:has(#browser-blocks)")
 
 
 class Walkthrough:
@@ -168,7 +169,8 @@ class Walkthrough:
         busy = self.status()
         assert busy["agent_busy"] and not busy["monitoring_active"]
         assert busy["enforcement"]["blocked_domain_count"] == 0
-        while_busy = panel(p, "Coding agent at work", AGENT_ROW, ".enforcement-grid")
+        expect(p.locator("#browser-blocks")).to_have_text("None")
+        while_busy = panel(p, "Coding agent at work", *WEB_POLICY)
         self.at(27)
         self.session.watcher(False)
         self.refresh()
@@ -177,7 +179,8 @@ class Walkthrough:
         assert idle["enforcement"]["blocked_domain_count"] > 0
         targets = idle["enforcement"]["target_process_count"]
         assert targets == busy["enforcement"]["target_process_count"] and targets > 0
-        f.save("agent-watcher", while_busy, panel(p, "Watcher reports idle", AGENT_ROW, ".enforcement-grid"))
+        expect(p.locator("#browser-blocks")).to_contain_text("GitHub feed")
+        f.save("agent-watcher", while_busy, panel(p, "Watcher reports idle", *WEB_POLICY))
 
         self.at(28)
         p.locator("#disable-phrase").fill(CONFIRMATION_PHRASE)

@@ -73,6 +73,22 @@ authentication or CSRF defense. It does not serve the saved JPEGs or exchange
 JSON directly. Keep the Werkzeug server on `127.0.0.1` and do not expose it as
 a network service.
 
+## Browser extension
+
+The [manifest](../extension/manifest.json) requests access to HTTP loopback
+pages at `127.0.0.1`, GitHub and Hugging Face (apex and `www`), and
+`wikipedia.org` including subdomains. The [page guard](../extension/guard.js)
+checks the current URL locally and can cover an open page. The [worker](../extension/worker.js)
+requests only `/browser-policy` on the paired loopback origin, without cookies
+or redirects. It sends no visited URLs or page contents to Flask or OpenAI.
+The independent screen monitor can still capture visible browser windows.
+
+The browser [retains the dashboard origin locally](https://developer.chrome.com/docs/extensions/reference/api/storage)
+to reconnect after restart. Current rules and connection state live in
+memory. The loopback service is unauthenticated. A different local service on
+the paired port could supply the same response shape, but only the
+[packaged destinations](../extension/rules.js) can become rules.
+
 ## OpenAI retention and training controls
 
 The application does not pass `store=False` to its Responses API calls.
