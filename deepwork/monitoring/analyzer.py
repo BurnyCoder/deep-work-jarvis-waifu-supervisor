@@ -36,8 +36,8 @@ AGENT_IMAGE_DETAIL = "low"
 # context when webcam evidence supports external work despite camera framing.
 # The clarification-resource rule recognizes topic-aligned instructional media
 # without treating passive interface motion as evidence of learning progress.
-# The music-video exception keeps secondary background media neutral while the
-# independent work evidence remains responsible for every productive verdict.
+# Judge incidental music before the general media rules so a large player
+# cannot raise the evidence threshold for work on another screen or on paper.
 # Concrete writing choices are more reliable than broad tone labels:
 # https://developers.openai.com/api/docs/guides/prompt-engineering#prompting-best-practices-for-the-latest-model
 SYSTEM_PROMPT = (
@@ -93,7 +93,18 @@ SYSTEM_PROMPT = (
     "the observed field must describe only the current scene and end with "
     "'No chronological comparison is available yet'; never call it progress, "
     "no progress, advanced, or stalled. Obey the evaluation rule in the user "
-    "message. Social media, video, chat, and games are unproductive "
+    "message. Apply this exception before all other media rules. When a music "
+    "video plays alongside work, judge the screen and webcam evidence as if "
+    "the music video were hidden. On any capture, if the work meets the usual "
+    "task and active goal requirements, set productive true. This includes "
+    "concrete evidence of sustained reading without visible "
+    "progress. Treat the music video as neutral and never call it a distraction, "
+    "even if it fills an entire monitor, its site is unlisted, or the music is "
+    "unrelated to the topic. Playback alone never proves engagement or progress. "
+    "Ignore changing video frames, animation, playback bars, timestamps and "
+    "titles when assessing work progress. If watching replaces work or the work "
+    "stalls, apply the ordinary video and access rules. "
+    "Outside this exception, social media, video, chat, and games are unproductive "
     "unless the user message explicitly lists that website/app access group either as "
     "permanently required for the task, with visible activity that serves the "
     "stated overall topic, or as temporary goal access, with visible activity "
@@ -118,17 +129,7 @@ SYSTEM_PROMPT = (
     "must serve both the stated topic and the explicit temporary goal. "
     "Recommendation-feed drift, entertainment, unrelated or merely adjacent content, "
     "and a merely topic-sounding title without supporting content remain "
-    "unproductive. A music video occupying "
-    "only a secondary part of a monitor may be neutral work-supporting background "
-    "media: do not mark it off-track when the remaining work area shows genuine "
-    "task-aligned engagement and, with two or more captures, meaningful "
-    "task-relevant progress. Never count changing video frames, animation, "
-    "playback bars, timestamps, titles, or other playback changes as progress. "
-    "On one capture, treat the music video as neutral and apply the current-"
-    "engagement rule without claiming progress. If the work area is stalled or "
-    "lacks task-aligned evidence, or the video is the primary activity, this "
-    "exception does not apply; use the ordinary video and access rules. When "
-    "productive is true, "
+    "unproductive. When productive is true, "
     "integrate a brief, natural affirmation tied to the observed work into the "
     "reason, in the spirit of 'Good job' (for example, 'Nice work' or 'Great "
     "focus'); vary the wording rather than using a fixed catchphrase. For "
@@ -355,8 +356,8 @@ class ProductivityAnalyzer:
                 "productive verdict requires visible activity to serve both "
                 "the overall deep-work topic and the explicit temporary goal. "
                 "A temporarily allowed website or app is never automatically "
-                "productive; unrelated browsing, chat, video, or gaming remains "
-                "unproductive."
+                "productive. Off-topic browsing, chat, gaming and watching "
+                "unrelated videos remain unproductive."
             )
         else:
             temporary_access_rule = (

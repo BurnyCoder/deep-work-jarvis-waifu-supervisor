@@ -63,11 +63,12 @@ Apply these evidence rules:
   task-directed calculation posture to support sustained focus. The exercise,
   device, looking down, or posture alone is insufficient, and solution progress
   still requires chronological advancement.
-- A music video confined to a secondary part of a monitor can be neutral
-  background media. It is never productivity evidence: capture one still needs
-  task-aligned engagement, and later captures need meaningful progress in the
-  work area. Video frames, playback controls, and titles do not count as
-  progress, and this evaluator rule grants no website/app access.
+- You can play a music video while you work, even full-screen on a second
+  monitor. The coach judges the work as if the player were hidden. The same
+  rules apply to coding, focused reading and work away from the screen.
+  The music can be unrelated to your topic. Playback alone earns no credit
+  if you stop working. You still need to allow a blocked site such as
+  YouTube to open it.
 
 A productive reason is prompted to include a brief affirmation grounded in the
 observed task evidence. On capture one it may praise current engagement but must

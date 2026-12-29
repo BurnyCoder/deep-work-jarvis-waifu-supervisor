@@ -32,7 +32,9 @@ _TEMPLATES = {
         "{observed!r}. Write one or two gentle, kind spoken sentences nudging "
         "them back to work without guilt-tripping — MENTION concretely what "
         "they were seen doing (name the site/app/content from the observation) "
-        "so they know you actually saw it. No emojis, it will be read aloud."
+        "so they know you actually saw it. Only mention a music video if the "
+        "judgment identifies watching it instead of working. No emojis, it "
+        "will be read aloud."
     ),
     "praise": (
         "A user working on {topic!r} reached the app's 30-minute credited "

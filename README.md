@@ -460,9 +460,10 @@ The operating loop is:
 The app does not train or fine-tune a model. Its methodology is runtime
 observation plus prompted inference over a short rolling image history. The
 main evidence is the visible task state; timestamps, cursor motion, video
-frames, or posture changes alone are not treated as progress. The full
-evaluation contract and its static-work cases are in
-[the user guide](docs/user-guide.md).
+frames, or posture changes alone are not treated as progress. You can play a
+music video while you work, even on a full monitor. See the
+[productivity evaluation rules](docs/user-guide.md#productivity-evaluation-rules)
+for how the coach judges focused reading, physical work and other tasks.
 
 ### What happens when you run it
 

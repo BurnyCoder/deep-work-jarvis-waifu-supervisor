@@ -130,14 +130,13 @@ narrow owning page and link to it; do not copy its detailed contract into
   advancement. The exercise, device or stylus presence, looking down, or posture
   changes without task-directed engagement are insufficient; clear unrelated
   browsing, media, chat, or gaming remains unproductive.
-- A music video occupying only a secondary part of a monitor is neutral
-  work-supporting background media, not evidence of productivity. Capture one
-  still uses the current-engagement rule; from capture two onward, the remaining
-  work area must show meaningful task-relevant progress for this exception to
-  apply. Video frames, animation, playback bars, timestamps, titles, and other
-  playback changes never count as progress. If work stalls or the video becomes
-  the primary activity, use the ordinary video and access rules. This prompt
-  exception grants no website or app access.
+- On every capture, judge work as if an accompanying music video were hidden.
+  Apply the usual engagement, progress and active-goal rules, including for
+  static work. When those are met, music is neutral regardless of player size,
+  topic or site permissions. Playback alone never establishes work or progress.
+  If watching replaces work or the work stalls, use the ordinary video and
+  access rules. A nudge may mention music only when the verdict identifies
+  watching it instead of working. This rule grants no website or app access.
 - The analyzer prompt requires every productive reason to integrate a brief
   affirmation tied to concrete task-aligned evidence and asks the model to vary
   the wording naturally. A single capture may praise current engagement but
