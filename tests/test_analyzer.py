@@ -209,32 +209,33 @@ def test_prompt_recognizes_tablet_math_as_evidence_backed_static_work():
     )
 
 
-def test_prompt_treats_partial_music_video_as_neutral_only_beside_real_work():
-    """A background music video cannot excuse missing or stalled task progress."""
+def test_music_video_does_not_change_the_work_required_on_any_capture(tmp_path):
+    """Check the instructions actually sent for both current and sustained work."""
+    analyzer, client, store = make_analyzer(tmp_path)
+    for name in ("01.jpg", "02.jpg"):
+        analyzer.add_capture(
+            save_named_capture(store, name, "blue"),
+            topic="read the parser documentation",
+        )
 
-    prompt = SYSTEM_PROMPT.lower()
-    # A secondary music video is tolerated only beside evidence that independently
-    # satisfies the existing single-capture engagement or rolling-progress rules.
-    assert "music video occupying only a secondary part of a monitor" in prompt
-    assert (
-        "remaining work area shows genuine task-aligned engagement"
-    ) in prompt
-    assert (
-        "with two or more captures, meaningful task-relevant progress"
-    ) in prompt
-    # Playback changes are animation, not evidence that the user's work advanced.
-    assert (
-        "never count changing video frames, animation, playback bars, timestamps, "
-        "titles"
-    ) in prompt
-    # Capture one must keep the established engagement-only behavior because it
-    # has no earlier image from which progress could be inferred.
-    assert "on one capture, treat the music video as neutral" in prompt
-    assert "without claiming progress" in prompt
-    # The narrow exception ends when background media replaces or outlasts work.
-    assert "work area is stalled or lacks task-aligned evidence" in prompt
-    assert "video is the primary activity" in prompt
-    assert "ordinary video and access rules" in prompt
+    assert len(client.responses.calls) == 2
+    for call in client.responses.calls:
+        system, user = call["input"]
+        prompt = system["content"].lower()
+        # A player on an entire screen is compatible with work elsewhere, even
+        # when the music site is absent from the task's access list.
+        assert "access groups: none" in user["content"][0]["text"]
+        assert "as if the music video were hidden" in prompt
+        assert "usual task and active goal requirements, set productive true" in prompt
+        assert "never call it a distraction" in prompt
+        assert "fills an entire monitor" in prompt
+        assert "site is unlisted" in prompt
+        assert "only a secondary part" not in prompt
+        assert "sustained reading without visible progress" in prompt
+        # Playback cannot rescue a stall or replace the work itself.
+        assert "playback alone never proves engagement or progress" in prompt
+        assert "watching replaces work or the work stalls" in prompt
+        assert "ordinary video and access rules" in prompt
 
 
 def test_productive_reason_prompt_requests_creative_grounded_encouragement():
@@ -390,6 +391,8 @@ def test_request_distinguishes_temporary_goal_access_from_permanent_task_groups(
     assert full_goal in header
     assert "both the overall deep-work topic and the explicit temporary goal" in header
     assert "never automatically productive" in header
+    # The goal still constrains the work, without reclassifying incidental music.
+    assert "watching unrelated videos" in header
     assert "allowed website or app" in header
     system_prompt = SYSTEM_PROMPT.lower()
     assert "permanently required" in system_prompt

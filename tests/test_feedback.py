@@ -91,6 +91,16 @@ def test_build_prompt_covers_all_message_kinds():
     assert "do not praise" in p.lower() and "do not nudge" in p.lower()
 
 
+def test_nudge_distinguishes_the_distraction_from_incidental_music():
+    # A detailed observation can name both the problem and a harmless player.
+    prompt = build_prompt(
+        "nudge", topic="write the thesis", reason="scrolling a sports feed",
+        observed="Sports feed on monitor 1 and a music video on monitor 2",
+    )
+    assert "scrolling a sports feed" in prompt
+    assert "Only mention a music video if the judgment identifies watching it" in prompt
+
+
 def test_all_prompts_carry_session_context_and_nudge_quotes_observed():
     # User requirement: TTS mentions what it SAW and has broad context.
     CTX = "42 minutes in; allowance 90 min left; last seen: Discord chat"
